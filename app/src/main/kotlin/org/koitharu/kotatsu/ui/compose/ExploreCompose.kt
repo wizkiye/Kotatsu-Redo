@@ -173,6 +173,7 @@ fun SourcesScreen(
 			modifier = Modifier.padding(padding),
 			onMangaClick = onOpenManga,
 			onSourceClick = onOpenSource,
+			onRandomClick = { viewModel.openRandom() },
 		)
 	}
 }
@@ -208,11 +209,6 @@ fun SearchHubScreen(
 			) {
 				Text(stringResource(R.string.search))
 			}
-			Text(
-				text = stringResource(R.string.searching_sources_progress, 0),
-				style = MaterialTheme.typography.bodySmall,
-				color = MaterialTheme.colorScheme.onSurfaceVariant,
-			)
 		}
 	}
 }

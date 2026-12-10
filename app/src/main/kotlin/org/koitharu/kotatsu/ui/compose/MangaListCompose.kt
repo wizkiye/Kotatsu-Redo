@@ -57,11 +57,16 @@ import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.discover.ui.DiscoverPlaceholder
 import org.koitharu.kotatsu.discover.ui.DiscoverRankedManga
 import org.koitharu.kotatsu.discover.ui.DiscoverRowItem
+import org.koitharu.kotatsu.explore.ui.model.ExploreButtons
 import org.koitharu.kotatsu.explore.ui.model.MangaSourceItem
 import org.koitharu.kotatsu.explore.ui.model.RecommendationsItem
 import org.koitharu.kotatsu.list.domain.ListFilterOption
+import org.koitharu.kotatsu.list.ui.model.ButtonFooter
+import org.koitharu.kotatsu.list.ui.model.EmptyHint
 import org.koitharu.kotatsu.list.ui.model.EmptyState
+import org.koitharu.kotatsu.list.ui.model.ErrorFooter
 import org.koitharu.kotatsu.list.ui.model.ErrorState
+import org.koitharu.kotatsu.list.ui.model.TipModel
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.LoadingFooter
@@ -127,6 +132,7 @@ fun MangaListContent(
 	onSourceClick: (MangaSourceItem) -> Unit = {},
 	onQuickFilterClick: (ChipsView.ChipModel) -> Unit = {},
 	onLoadMore: (() -> Unit)? = null,
+	onRandomClick: () -> Unit = {},
 ) {
 	val content: @Composable () -> Unit = {
 		if (listMode == ListMode.GRID) {
@@ -150,6 +156,8 @@ fun MangaListContent(
 							onSourceClick = onSourceClick,
 							onRetry = onRetry,
 							onQuickFilterClick = onQuickFilterClick,
+							onLoadMore = onLoadMore,
+							onRandomClick = onRandomClick,
 						)
 					}
 				}
@@ -169,6 +177,8 @@ fun MangaListContent(
 							onSourceClick = onSourceClick,
 							onRetry = onRetry,
 							onQuickFilterClick = onQuickFilterClick,
+							onLoadMore = onLoadMore,
+							onRandomClick = onRandomClick,
 						)
 					}
 				}
@@ -201,6 +211,8 @@ private fun MangaListModelItem(
 	onSourceClick: (MangaSourceItem) -> Unit,
 	onRetry: () -> Unit,
 	onQuickFilterClick: (ChipsView.ChipModel) -> Unit,
+	onLoadMore: (() -> Unit)?,
+	onRandomClick: () -> Unit,
 ) {
 	when (model) {
 		is MangaGridModel -> if (listMode == ListMode.GRID) {
@@ -227,6 +239,11 @@ private fun MangaListModelItem(
 			Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(RoundedCornerShape(20.dp))
 				.background(MaterialTheme.colorScheme.surfaceContainerHigh),
 		)
+		is EmptyHint -> EmptyStateBox(model.toState())
+		is ExploreButtons -> ExploreButtonsRow(model, onRandomClick)
+		is TipModel -> TipRow(model)
+		is ButtonFooter -> ButtonFooterRow(model, onClick = onLoadMore ?: onRetry)
+		is ErrorFooter -> ErrorFooterRow(model, onRetry)
 		else -> InfoPlaceholder(model)
 	}
 }
@@ -539,6 +556,81 @@ private fun RankedMangaTile(item: DiscoverRankedManga, onClick: () -> Unit) {
 }
 
 @Composable
+private fun ExploreButtonsRow(model: ExploreButtons, onRandomClick: () -> Unit) {
+	Card(
+		shape = RoundedCornerShape(20.dp),
+		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+		modifier = Modifier.fillMaxWidth(),
+	) {
+		Row(
+			modifier = Modifier.padding(14.dp),
+			horizontalArrangement = Arrangement.SpaceBetween,
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			Text(
+				text = model.activePresetName ?: stringResource(R.string.manga_sources),
+				style = MaterialTheme.typography.titleSmall,
+				modifier = Modifier.weight(1f),
+			)
+			Button(onClick = onRandomClick, enabled = !model.isRandomLoading, shape = RoundedCornerShape(16.dp)) {
+				Text(stringResource(R.string.random_manga))
+			}
+		}
+	}
+}
+
+@Composable
+private fun TipRow(model: TipModel) {
+	Card(
+		shape = RoundedCornerShape(20.dp),
+		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+		modifier = Modifier.fillMaxWidth(),
+	) {
+		Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+			ResIcon(model.icon, Modifier.size(28.dp))
+			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+				if (model.title != 0) {
+					Text(stringResource(model.title), style = MaterialTheme.typography.titleSmall)
+				}
+				if (model.text != 0) {
+					Text(
+						stringResource(model.text),
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+				}
+			}
+		}
+	}
+}
+
+@Composable
+private fun ButtonFooterRow(model: ButtonFooter, onClick: () -> Unit) {
+	Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
+		Button(onClick = onClick, shape = RoundedCornerShape(20.dp)) {
+			Text(stringResource(if (model.textResId != 0) model.textResId else R.string.read_more))
+		}
+	}
+}
+
+@Composable
+private fun ErrorFooterRow(model: ErrorFooter, onRetry: () -> Unit) {
+	Column(
+		modifier = Modifier.fillMaxWidth().padding(16.dp),
+		horizontalAlignment = Alignment.CenterHorizontally,
+		verticalArrangement = Arrangement.spacedBy(8.dp),
+	) {
+		val message = model.exception.message
+		if (!message.isNullOrBlank()) {
+			Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+		}
+		Button(onClick = onRetry, shape = RoundedCornerShape(20.dp)) {
+			Text(stringResource(R.string.retry))
+		}
+	}
+}
+
+@Composable
 private fun InfoPlaceholder(model: ListModel) {
 	// Model kinds without a dedicated renderer (tips, buttons, footers) degrade to a
 	// neutral row instead of crashing the whole list.
@@ -554,4 +646,5 @@ fun ResIcon(@DrawableRes resId: Int, modifier: Modifier = Modifier, tint: androi
 
 /** Helper for screens: pass ListFilterOption out of a chip. */
 fun quickFilterOption(chip: ChipsView.ChipModel): ListFilterOption? = chip.data as? ListFilterOption
+
 

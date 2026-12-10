@@ -79,6 +79,9 @@ jobs:
             adb exec-out screencap -p > shots/06-settings.png
             adb shell input keyevent 4 || true
             sleep 2
+            python3 .github/scripts/tap_text.py Favorites || true
+            sleep 4
+            adb exec-out screencap -p > shots/08-favourites.png
             python3 .github/scripts/tap_text.py Search || true
             sleep 4
             adb exec-out screencap -p > shots/07-search.png

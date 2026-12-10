@@ -206,7 +206,15 @@ fun SettingsScreen(
 									settings.listMode = mode
 									tick++
 								},
-								label = { Text(mode.name.lowercase().replaceFirstChar { it.uppercase() }) },
+								label = {
+									Text(
+										when (mode) {
+											ListMode.LIST -> "List"
+											ListMode.DETAILED_LIST -> "Detailed list"
+											ListMode.GRID -> "Grid"
+										},
+									)
+								},
 							)
 						}
 						Text(stringResource(R.string.grid_size), style = MaterialTheme.typography.titleSmall)
