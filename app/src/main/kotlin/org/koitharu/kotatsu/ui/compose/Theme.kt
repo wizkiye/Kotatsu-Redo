@@ -14,6 +14,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -48,7 +50,9 @@ private val KotatsuLight = lightColorScheme(
 	onError = Color(0xFFFFFFFF),
 	errorContainer = Color(0xFFFFDAD6),
 	onErrorContainer = Color(0xFF93000A),
-	surface = Color(0xFFFBF8FD),
+	// Expressive theme (original ThemeOverlay.Kotatsu.Expressive): tinted surface =
+	// surfaceContainerLow, elevated containers jump to chromatic roles.
+	surface = Color(0xFFF5F3F7),
 	onSurface = Color(0xFF1B1B1F),
 	surfaceVariant = Color(0xFFE1E2EC),
 	onSurfaceVariant = Color(0xFF44464F),
@@ -57,9 +61,9 @@ private val KotatsuLight = lightColorScheme(
 	surfaceContainerLowest = Color(0xFFFFFFFF),
 	surfaceContainerLow = Color(0xFFF5F3F7),
 	surfaceContainer = Color(0xFFEFEDF1),
-	surfaceContainerHigh = Color(0xFFE9E7EC),
-	surfaceContainerHighest = Color(0xFFE3E2E6),
-	background = Color(0xFFFEFBFF),
+	surfaceContainerHigh = Color(0xFFE1E2EC),
+	surfaceContainerHighest = Color(0xFFDBE2F9),
+	background = Color(0xFFF5F3F7),
 	onBackground = Color(0xFF1B1B1F),
 	outline = Color(0xFF757780),
 	outlineVariant = Color(0xFFC4C6D0),
@@ -86,7 +90,7 @@ private val KotatsuDark = darkColorScheme(
 	onError = Color(0xFF690005),
 	errorContainer = Color(0xFF93000A),
 	onErrorContainer = Color(0xFFFFDAD6),
-	surface = Color(0xFF121316),
+	surface = Color(0xFF1A1B1F),
 	onSurface = Color(0xFFC7C6CA),
 	surfaceVariant = Color(0xFF44474E),
 	onSurfaceVariant = Color(0xFFC4C6D0),
@@ -95,8 +99,8 @@ private val KotatsuDark = darkColorScheme(
 	surfaceContainerLowest = Color(0xFF0D0E11),
 	surfaceContainerLow = Color(0xFF1A1B1F),
 	surfaceContainer = Color(0xFF1F1F23),
-	surfaceContainerHigh = Color(0xFF292A2D),
-	surfaceContainerHighest = Color(0xFF343538),
+	surfaceContainerHigh = Color(0xFF44474E),
+	surfaceContainerHighest = Color(0xFF3E4759),
 	background = Color(0xFF1A1B1F),
 	onBackground = Color(0xFFC7C6CA),
 	outline = Color(0xFF8E9099),
@@ -115,22 +119,35 @@ private val ExpressiveShapes = Shapes(
 	extraLarge = RoundedCornerShape(28.dp),
 )
 
+// Google Sans bundled with the original app (res/font/google_sans.ttf), as in the
+// original Expressive theme's text appearances.
+private val GoogleSans = FontFamily(
+	Font(org.koitharu.kotatsu.R.font.google_sans, FontWeight.Normal),
+	Font(org.koitharu.kotatsu.R.font.google_sans, FontWeight.Medium),
+	Font(org.koitharu.kotatsu.R.font.google_sans, FontWeight.Bold),
+)
+
 // Emphasized sets per M3 token table: display/headline/title-large Regular->Medium,
 // title-medium/small and labels Medium->Bold. Applied to headlines, titles, labels.
 private val ExpressiveTypography: Typography = Typography().let { base ->
+	fun androidx.compose.ui.text.TextStyle.emph(weight: FontWeight) =
+		copy(fontFamily = GoogleSans, fontWeight = weight)
 	base.copy(
-		displayMedium = base.displayMedium.copy(fontWeight = FontWeight.Medium),
-		displaySmall = base.displaySmall.copy(fontWeight = FontWeight.Medium),
-		headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.Medium),
-		headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Medium),
-		headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.Medium),
-		titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Medium),
-		titleMedium = base.titleMedium.copy(fontWeight = FontWeight.Bold),
-		titleSmall = base.titleSmall.copy(fontWeight = FontWeight.Bold),
-		bodyLarge = base.bodyLarge.copy(fontWeight = FontWeight.Medium),
-		labelLarge = base.labelLarge.copy(fontWeight = FontWeight.Bold),
-		labelMedium = base.labelMedium.copy(fontWeight = FontWeight.Bold),
-		labelSmall = base.labelSmall.copy(fontWeight = FontWeight.Bold),
+		displayLarge = base.displayLarge.emph(FontWeight.Medium),
+		displayMedium = base.displayMedium.emph(FontWeight.Medium),
+		displaySmall = base.displaySmall.emph(FontWeight.Medium),
+		headlineLarge = base.headlineLarge.emph(FontWeight.Medium),
+		headlineMedium = base.headlineMedium.emph(FontWeight.Medium),
+		headlineSmall = base.headlineSmall.emph(FontWeight.Medium),
+		titleLarge = base.titleLarge.emph(FontWeight.Medium),
+		titleMedium = base.titleMedium.emph(FontWeight.Bold),
+		titleSmall = base.titleSmall.emph(FontWeight.Bold),
+		bodyLarge = base.bodyLarge.emph(FontWeight.Medium),
+		bodyMedium = base.bodyMedium.copy(fontFamily = GoogleSans),
+		bodySmall = base.bodySmall.copy(fontFamily = GoogleSans),
+		labelLarge = base.labelLarge.emph(FontWeight.Bold),
+		labelMedium = base.labelMedium.emph(FontWeight.Bold),
+		labelSmall = base.labelSmall.emph(FontWeight.Bold),
 	)
 }
 

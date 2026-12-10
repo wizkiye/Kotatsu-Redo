@@ -19,7 +19,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.FiberNew
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -123,6 +125,7 @@ fun DetailsScreen(
 					MangaCover(
 						model = details?.coverUrl ?: current.coverUrl,
 						contentDescription = null,
+						source = current.source,
 						modifier = Modifier.fillMaxSize(),
 					)
 					Box(
@@ -141,6 +144,7 @@ fun DetailsScreen(
 						MangaCover(
 							model = details?.coverUrl ?: current.coverUrl,
 							contentDescription = current.title,
+							source = current.source,
 							modifier = Modifier
 								.size(width = 86.dp, height = 118.dp)
 								.clip(RoundedCornerShape(16.dp))
@@ -332,6 +336,24 @@ fun DetailsScreen(
 }
 
 @Composable
+private fun StatusDisc(
+	container: androidx.compose.ui.graphics.Color,
+	content: androidx.compose.ui.graphics.Color,
+	icon: androidx.compose.ui.graphics.vector.ImageVector,
+) {
+	Surface(
+		color = container,
+		contentColor = content,
+		shape = androidx.compose.foundation.shape.CircleShape,
+		modifier = Modifier.padding(start = 8.dp).size(36.dp),
+	) {
+		Box(contentAlignment = Alignment.Center) {
+			Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+		}
+	}
+}
+
+@Composable
 private fun ChapterRow(item: ChapterListItem, onClick: () -> Unit) {
 	val resources = LocalContext.current.resources
 	Card(
@@ -362,11 +384,27 @@ private fun ChapterRow(item: ChapterListItem, onClick: () -> Unit) {
 					Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 				}
 			}
-			if (item.isNew) {
-				AssistChip(onClick = onClick, label = { Text(stringResource(R.string.new_)) })
+			// Original Expressive status discs: bookmark=secondary, download=tertiary, new=error containers.
+			if (item.isBookmarked) {
+				StatusDisc(
+					container = MaterialTheme.colorScheme.secondaryContainer,
+					content = MaterialTheme.colorScheme.onSecondaryContainer,
+					icon = Icons.Filled.Bookmark,
+				)
 			}
 			if (item.isDownloaded) {
-				Icon(Icons.Filled.Download, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp))
+				StatusDisc(
+					container = MaterialTheme.colorScheme.tertiaryContainer,
+					content = MaterialTheme.colorScheme.onTertiaryContainer,
+					icon = Icons.Filled.Download,
+				)
+			}
+			if (item.isNew) {
+				StatusDisc(
+					container = MaterialTheme.colorScheme.errorContainer,
+					content = MaterialTheme.colorScheme.onErrorContainer,
+					icon = Icons.Filled.FiberNew,
+				)
 			}
 		}
 	}

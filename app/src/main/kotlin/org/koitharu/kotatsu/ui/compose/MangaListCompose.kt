@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -39,9 +41,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -50,7 +55,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
+import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
@@ -91,10 +99,24 @@ fun MangaCover(
 	contentDescription: String?,
 	modifier: Modifier = Modifier,
 	contentScale: ContentScale = ContentScale.Crop,
+	source: MangaSource? = null,
 ) {
 	val loader = LocalComposeImageLoader.current
+	val context = LocalContext.current
+	// Original app tags every cover request with its source (mangaSourceExtra):
+	// without it the header interceptor cannot attach parser headers/cookies.
+	val request = remember(model, source, context) {
+		if (model == null) {
+			null
+		} else {
+			ImageRequest.Builder(context)
+				.data(model)
+				.apply { if (source != null) mangaSourceExtra(source) }
+				.build()
+		}
+	}
 	AsyncImage(
-		model = model,
+		model = request,
 		imageLoader = loader,
 		contentDescription = contentDescription,
 		contentScale = contentScale,
@@ -137,14 +159,15 @@ fun MangaListContent(
 	val content: @Composable () -> Unit = {
 		if (listMode == ListMode.GRID) {
 			LazyVerticalGrid(
-				columns = GridCells.Adaptive(minSize = 132.dp),
-				contentPadding = PaddingValues(16.dp),
-				horizontalArrangement = Arrangement.spacedBy(12.dp),
-				verticalArrangement = Arrangement.spacedBy(16.dp),
+				columns = GridCells.Adaptive(minSize = 140.dp),
+				contentPadding = PaddingValues(6.dp),
+				horizontalArrangement = Arrangement.spacedBy(4.dp),
+				verticalArrangement = Arrangement.spacedBy(8.dp),
 				modifier = Modifier.fillMaxSize(),
 			) {
 				models.forEachIndexed { index, model ->
-					val fullSpan = model !is MangaListModel && model !is MangaSourceItem
+					val fullSpan = model !is MangaListModel && model !is MangaSourceItem &&
+						model !is DiscoverRankedManga && model !is DiscoverPlaceholder
 					item(
 						key = listModelKey(model, index),
 						span = { if (fullSpan) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
@@ -249,86 +272,125 @@ private fun MangaListModelItem(
 }
 
 @Composable
-fun MangaGridCard(model: MangaGridModel, onClick: () -> Unit) {
-	val context = LocalContext.current
-	Card(
-		onClick = onClick,
-		shape = RoundedCornerShape(24.dp),
-		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-		elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-		modifier = Modifier.fillMaxWidth(),
+fun MangaCoverTile(
+	model: MangaListModel,
+	progress: org.koitharu.kotatsu.list.domain.ReadingProgress?,
+	isFavorite: Boolean,
+	modifier: Modifier = Modifier,
+	onClick: () -> Unit,
+) {
+	Column(
+		modifier = modifier.clickable(onClick = onClick).padding(3.dp),
+		verticalArrangement = Arrangement.spacedBy(3.dp),
 	) {
-		Column(
-			modifier = Modifier.padding(8.dp),
-			verticalArrangement = Arrangement.spacedBy(8.dp),
+		Box(
+			modifier = Modifier
+				.fillMaxWidth()
+				.aspectRatio(3f / 4f)
+				.clip(RoundedCornerShape(12.dp))
+				.background(MaterialTheme.colorScheme.surfaceContainer),
 		) {
-			Box {
-				MangaCover(
-					model = model.coverUrl,
-					contentDescription = model.title,
-					modifier = Modifier
-						.fillMaxWidth()
-						.aspectRatio(3f / 4f)
-						.clip(RoundedCornerShape(16.dp)),
-				)
+			MangaCover(
+				model = model.coverUrl,
+				contentDescription = model.title,
+				source = model.source,
+				modifier = Modifier.fillMaxSize(),
+			)
+			// Expressive scrim (original MangaGridItemAD): 72dp bottom fade, white title over artwork.
+			Box(
+				Modifier.fillMaxWidth().height(72.dp).align(Alignment.BottomCenter)
+					.background(
+						Brush.verticalGradient(
+							colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f)),
+						),
+					),
+			)
+			Row(
+				modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+				horizontalArrangement = Arrangement.spacedBy(4.dp),
+				verticalAlignment = Alignment.CenterVertically,
+			) {
 				if (model.counter > 0) {
+					Surface(
+						color = MaterialTheme.colorScheme.error,
+						contentColor = MaterialTheme.colorScheme.onError,
+						shape = androidx.compose.foundation.shape.CircleShape,
+					) {
+						Text(
+							text = model.counter.toString(),
+							style = MaterialTheme.typography.labelSmall,
+							modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+						)
+					}
+				}
+				if (isFavorite) {
 					Surface(
 						color = MaterialTheme.colorScheme.tertiaryContainer,
 						contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
 						shape = androidx.compose.foundation.shape.CircleShape,
-						modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
-					) {
-						Text(
-							text = model.counter.toString(),
-							style = MaterialTheme.typography.labelMedium,
-							modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-						)
-					}
-				}
-				if (model.isFavorite || model.isSaved) {
-					Surface(
-						color = MaterialTheme.colorScheme.primaryContainer,
-						contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-						shape = androidx.compose.foundation.shape.CircleShape,
-						modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(32.dp),
+						modifier = Modifier.size(22.dp),
 					) {
 						Box(contentAlignment = Alignment.Center) {
-							Icon(
-								imageVector = if (model.isFavorite) Icons.Filled.Favorite else Icons.Filled.GetApp,
-								contentDescription = null,
-								modifier = Modifier.size(18.dp),
-							)
+							Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(13.dp))
 						}
 					}
 				}
 			}
-			Column(
-				modifier = Modifier.padding(horizontal = 6.dp),
-				verticalArrangement = Arrangement.spacedBy(2.dp),
-			) {
-				Text(
-					text = model.title,
-					style = MaterialTheme.typography.titleSmall,
-					maxLines = 2,
-					overflow = TextOverflow.Ellipsis,
-				)
-				Text(
-					text = model.source.getTitle(context),
-					style = MaterialTheme.typography.labelMedium,
-					color = MaterialTheme.colorScheme.primary,
-					maxLines = 1,
-					overflow = TextOverflow.Ellipsis,
-				)
-			}
-			val progress = model.progress
 			if (progress != null && progress.isValid()) {
-				androidx.compose.material3.LinearWavyProgressIndicator(
-					progress = { progress.percent.coerceIn(0f, 1f) },
-					modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
-				)
+				Box(
+					modifier = Modifier
+						.align(Alignment.TopEnd)
+						.padding(8.dp)
+						.size(32.dp)
+						.clip(androidx.compose.foundation.shape.CircleShape)
+						.background(Color.Black.copy(alpha = 0.35f)),
+					contentAlignment = Alignment.Center,
+				) {
+					androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+						val stroke = 3.dp.toPx()
+						drawArc(
+							color = Color.White.copy(alpha = 0.45f),
+							startAngle = -90f,
+							sweepAngle = 360f,
+							useCenter = false,
+							style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
+						)
+						drawArc(
+							color = Color.White,
+							startAngle = -90f,
+							sweepAngle = 360f * progress.percent.coerceIn(0f, 1f),
+							useCenter = false,
+							style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+						)
+					}
+				}
 			}
+			Text(
+				text = model.title,
+				style = MaterialTheme.typography.titleSmall.copy(
+					color = Color.White,
+					shadow = androidx.compose.ui.graphics.Shadow(
+						color = Color(0xB3000000),
+						offset = androidx.compose.ui.geometry.Offset(0f, 1f),
+						blurRadius = 3f,
+					),
+				),
+				maxLines = 2,
+				overflow = TextOverflow.Ellipsis,
+				modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+			)
 		}
 	}
+}
+
+@Composable
+fun MangaGridCard(model: MangaGridModel, onClick: () -> Unit) {
+	MangaCoverTile(
+		model = model,
+		progress = model.progress,
+		isFavorite = model.isFavorite || model.isSaved,
+		onClick = onClick,
+	)
 }
 
 @Composable
@@ -350,6 +412,7 @@ fun MangaRow(model: MangaListModel, subtitle: String?, onClick: () -> Unit) {
 			MangaCover(
 				model = model.coverUrl,
 				contentDescription = model.title,
+				source = model.source,
 				modifier = Modifier.size(width = 62.dp, height = 84.dp)
 					.clip(RoundedCornerShape(12.dp)),
 			)
@@ -598,7 +661,7 @@ private fun RecommendationsRow(item: RecommendationsItem, onMangaClick: (Manga) 
 	LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
 		items(item.manga) { m ->
 			Box(Modifier.size(width = 110.dp, height = 150.dp).clickable { onMangaClick(m.manga) }) {
-				MangaCover(m.coverUrl, m.title, Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)))
+				MangaCover(model = m.coverUrl, contentDescription = m.title, source = m.source, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)))
 			}
 		}
 	}
@@ -622,13 +685,14 @@ private fun DiscoverSectionRow(item: DiscoverRowItem, onMangaClick: (Manga) -> U
 		LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 			items(item.items) { child ->
 				when (child) {
-					is MangaListModel -> Column(
-						modifier = Modifier.size(width = 118.dp, height = 190.dp).clickable { onMangaClick(child.manga) },
-						verticalArrangement = Arrangement.spacedBy(6.dp),
-					) {
-						MangaCover(child.coverUrl, child.title, Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(RoundedCornerShape(20.dp)))
-						Text(child.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-					}
+					is MangaListModel -> MangaCoverTile(
+						model = child,
+						progress = (child as? MangaGridModel)?.progress,
+						isFavorite = (child as? MangaGridModel)?.isFavorite
+							?: (child as? MangaDetailedListModel)?.isFavorite ?: false,
+						modifier = Modifier.width(118.dp),
+						onClick = { onMangaClick(child.manga) },
+					)
 					is DiscoverRankedManga -> RankedMangaTile(child, onClick = { onMangaClick(child.manga) })
 					else -> Box(Modifier.size(48.dp))
 				}
@@ -640,21 +704,41 @@ private fun DiscoverSectionRow(item: DiscoverRowItem, onMangaClick: (Manga) -> U
 @Composable
 private fun RankedMangaTile(item: DiscoverRankedManga, onClick: () -> Unit) {
 	Column(
-		modifier = Modifier.size(width = 118.dp, height = 190.dp).clickable(onClick = onClick),
-		verticalArrangement = Arrangement.spacedBy(6.dp),
+		modifier = Modifier.clickable(onClick = onClick).padding(3.dp),
+		verticalArrangement = Arrangement.spacedBy(3.dp),
 	) {
-		Box {
-			MangaCover(item.manga.coverUrl, item.manga.title, Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(RoundedCornerShape(20.dp)))
-			Surface(
-				color = MaterialTheme.colorScheme.tertiaryContainer,
-				contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-				shape = RoundedCornerShape(12.dp),
-				modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
-			) {
-				Text("#${item.rank}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-			}
+		Box(
+			modifier = Modifier
+				.fillMaxWidth()
+				.aspectRatio(3f / 4f)
+				.clip(RoundedCornerShape(8.dp))
+				.background(MaterialTheme.colorScheme.surfaceContainer),
+		) {
+			MangaCover(
+				model = item.manga.coverUrl,
+				contentDescription = item.manga.title,
+				source = item.manga.source,
+				modifier = Modifier.fillMaxSize(),
+			)
+			Text(
+				text = item.rank.toString(),
+				style = MaterialTheme.typography.titleLarge.copy(
+					color = Color.White,
+					shadow = androidx.compose.ui.graphics.Shadow(
+						color = Color(0xCC000000),
+						offset = androidx.compose.ui.geometry.Offset(0f, 1f),
+						blurRadius = 6f,
+					),
+				),
+				modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 6.dp),
+			)
 		}
-		Text(item.manga.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+		Text(
+			item.manga.title,
+			style = MaterialTheme.typography.bodySmall,
+			maxLines = 2,
+			overflow = TextOverflow.Ellipsis,
+		)
 	}
 }
 
