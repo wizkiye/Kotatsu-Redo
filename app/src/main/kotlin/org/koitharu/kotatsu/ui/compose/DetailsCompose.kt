@@ -184,54 +184,52 @@ fun DetailsScreen(
 				}
 			}
 			item {
-				// Expressive SplitButton (material3 1.5): primary action + trailing menu trigger.
+				// Expressive SplitButton (material3 1.5): primary action + adjacent trailing menu trigger.
 				var splitMenuExpanded by remember { mutableStateOf(false) }
-				Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-					androidx.compose.material3.SplitButtonLayout(
-						leadingButton = {
-							Button(
-								onClick = { MangaHandoff.put(current); onOpenReader(current.id, 0L) },
-								shape = androidx.compose.foundation.shape.CircleShape,
-								modifier = Modifier.weight(1f).height(56.dp),
+				androidx.compose.material3.SplitButtonLayout(
+					leadingButton = {
+						Button(
+							onClick = { MangaHandoff.put(current); onOpenReader(current.id, 0L) },
+							shape = androidx.compose.foundation.shape.CircleShape,
+							modifier = Modifier.height(56.dp),
+						) {
+							Icon(Icons.Filled.PlayArrow, contentDescription = null)
+							Text(stringResource(R.string.read), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
+						}
+					},
+					trailingButton = {
+						Box {
+							IconButton(
+								onClick = { splitMenuExpanded = true },
+								modifier = Modifier.size(56.dp),
 							) {
-								Icon(Icons.Filled.PlayArrow, contentDescription = null)
-								Text(stringResource(R.string.read), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
+								Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
 							}
-						},
-						trailingButton = {
-							Box {
-								IconButton(
-									onClick = { splitMenuExpanded = true },
-									modifier = Modifier.size(56.dp),
-								) {
-									Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
-								}
-								androidx.compose.material3.DropdownMenu(
-									expanded = splitMenuExpanded,
-									onDismissRequest = { splitMenuExpanded = false },
-								) {
-									androidx.compose.material3.DropdownMenuItem(
-										text = { Text(stringResource(R.string.download)) },
-										leadingIcon = { Icon(Icons.Filled.Download, contentDescription = null) },
-										onClick = {
-											viewModel.download(null, allowMeteredNetwork = true)
-											splitMenuExpanded = false
-										},
-									)
-									androidx.compose.material3.DropdownMenuItem(
-										text = { Text(stringResource(R.string.retry)) },
-										leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
-										onClick = {
-											viewModel.reload()
-											splitMenuExpanded = false
-										},
-									)
-								}
+							androidx.compose.material3.DropdownMenu(
+								expanded = splitMenuExpanded,
+								onDismissRequest = { splitMenuExpanded = false },
+							) {
+								androidx.compose.material3.DropdownMenuItem(
+									text = { Text(stringResource(R.string.download)) },
+									leadingIcon = { Icon(Icons.Filled.Download, contentDescription = null) },
+									onClick = {
+										viewModel.download(null, allowMeteredNetwork = true)
+										splitMenuExpanded = false
+									},
+								)
+								androidx.compose.material3.DropdownMenuItem(
+									text = { Text(stringResource(R.string.retry)) },
+									leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+									onClick = {
+										viewModel.reload()
+										splitMenuExpanded = false
+									},
+								)
 							}
-						},
-						modifier = Modifier.weight(1f),
-					)
-				}
+						}
+					},
+					modifier = Modifier.fillMaxWidth(),
+				)
 			}
 			item {
 				Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
