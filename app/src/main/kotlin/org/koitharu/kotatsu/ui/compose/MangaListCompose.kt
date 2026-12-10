@@ -254,7 +254,7 @@ fun MangaGridCard(model: MangaGridModel, onClick: () -> Unit) {
 	Card(
 		onClick = onClick,
 		shape = RoundedCornerShape(24.dp),
-		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
 		elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
 		modifier = Modifier.fillMaxWidth(),
 	) {
@@ -504,8 +504,8 @@ private fun EmptyStateBox(state: EmptyState) {
 			verticalArrangement = Arrangement.spacedBy(12.dp),
 		) {
 			Surface(
-				color = MaterialTheme.colorScheme.primaryContainer,
-				contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+				color = MaterialTheme.colorScheme.tertiaryContainer,
+				contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
 				shape = androidx.compose.foundation.shape.CircleShape,
 				modifier = Modifier.size(80.dp),
 			) {

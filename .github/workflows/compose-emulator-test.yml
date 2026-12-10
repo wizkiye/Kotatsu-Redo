@@ -65,6 +65,11 @@ jobs:
             python3 .github/scripts/tap_text.py Close || true
             sleep 2
             adb exec-out screencap -p > shots/02-after-setup.png
+            # Seed real data: enable the MangaDex-like source directly in Room (no setup UI in Compose yet).
+            adb shell am force-stop io.github.kotatsuredo.kotatsu.debug
+            adb shell "run-as io.github.kotatsuredo.kotatsu.debug sqlite3 databases/kotatsu-db \"UPDATE sources SET enabled=1 WHERE source LIKE '%DEX%'; SELECT source,enabled FROM sources WHERE enabled=1;\"" || echo SEED_FAILED
+            adb shell am start -W -n io.github.kotatsuredo.kotatsu.debug/org.koitharu.kotatsu.ui.compose.MainComposeActivity
+            sleep 8
             python3 .github/scripts/tap_text.py Discover || true
             sleep 5
             adb exec-out screencap -p > shots/03-discover.png
@@ -85,6 +90,28 @@ jobs:
             python3 .github/scripts/tap_text.py Search || true
             sleep 4
             adb exec-out screencap -p > shots/07-search.png
+            # Real-data flow: back to Discover -> Top charts -> first cover -> Details -> chapter -> Reader.
+            adb shell input keyevent 4 || true
+            sleep 2
+            python3 .github/scripts/tap_text.py Discover || true
+            sleep 3
+            python3 .github/scripts/tap_text.py Top || true
+            sleep 25
+            adb exec-out screencap -p > shots/09-discover-top.png
+            adb shell input tap 270 1500
+            sleep 8
+            adb exec-out screencap -p > shots/10-details.png
+            adb shell input swipe 540 1800 540 900 300
+            sleep 2
+            adb shell input swipe 540 1800 540 900 300
+            sleep 2
+            adb exec-out screencap -p > shots/11-details-chapters.png
+            python3 .github/scripts/tap_text.py "Chapter 1" || adb shell input tap 540 800
+            sleep 12
+            adb exec-out screencap -p > shots/12-reader.png
+            adb shell input tap 540 1200
+            sleep 3
+            adb exec-out screencap -p > shots/13-reader-chrome.png
             adb logcat -d -v brief > shots/logcat.txt || true
             grep -c "FATAL EXCEPTION" shots/logcat.txt || true
             ls -la shots

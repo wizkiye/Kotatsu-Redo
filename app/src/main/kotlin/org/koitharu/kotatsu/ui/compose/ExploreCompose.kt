@@ -90,23 +90,30 @@ fun DiscoverScreen(
 			.firstOrNull()?.items?.filterIsInstance<MangaListModel>()?.firstOrNull()
 
 	Column(Modifier.fillMaxSize()) {
-		Row(
-			modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 10.dp),
-			verticalAlignment = Alignment.CenterVertically,
+		Surface(
+			color = MaterialTheme.colorScheme.primaryContainer,
+			shape = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp),
+			modifier = Modifier.fillMaxWidth(),
 		) {
-			Text(
-				text = "Discover",
-				style = MaterialTheme.typography.headlineLarge,
-				modifier = Modifier.weight(1f),
-			)
-			Surface(
-				color = MaterialTheme.colorScheme.primaryContainer,
-				contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-				shape = androidx.compose.foundation.shape.CircleShape,
-				modifier = Modifier.size(48.dp).clickable { onOpenSearch() },
+			Row(
+				modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 20.dp, bottom = 20.dp),
+				verticalAlignment = Alignment.CenterVertically,
 			) {
-				Box(contentAlignment = Alignment.Center) {
-					Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
+				Text(
+					text = "Discover",
+					style = MaterialTheme.typography.displaySmall,
+					color = MaterialTheme.colorScheme.onPrimaryContainer,
+					modifier = Modifier.weight(1f),
+				)
+				Surface(
+					color = MaterialTheme.colorScheme.surfaceContainerLowest,
+					shape = androidx.compose.foundation.shape.CircleShape,
+					shadowElevation = 3.dp,
+					modifier = Modifier.size(48.dp).clickable { onOpenSearch() },
+				) {
+					Box(contentAlignment = Alignment.Center) {
+						Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search), tint = MaterialTheme.colorScheme.primary)
+					}
 				}
 			}
 		}
@@ -249,23 +256,31 @@ fun SourcesScreen(
 		}
 	}
 	Column(Modifier.fillMaxSize()) {
-		Row(
-			modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 10.dp),
-			verticalAlignment = Alignment.CenterVertically,
+		Surface(
+			color = MaterialTheme.colorScheme.primaryContainer,
+			shape = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp),
+			modifier = Modifier.fillMaxWidth(),
 		) {
-			Text(
-				text = stringResource(R.string.manga_sources),
-				style = MaterialTheme.typography.headlineLarge,
-				modifier = Modifier.weight(1f),
-			)
-			Surface(
-				color = MaterialTheme.colorScheme.tertiaryContainer,
-				contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-				shape = androidx.compose.foundation.shape.CircleShape,
-				modifier = Modifier.size(48.dp).clickable { viewModel.openRandom() },
+			Row(
+				modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 20.dp, bottom = 20.dp),
+				verticalAlignment = Alignment.CenterVertically,
 			) {
-				Box(contentAlignment = Alignment.Center) {
-					Icon(Icons.Filled.Shuffle, contentDescription = stringResource(R.string.random_manga))
+				Text(
+					text = stringResource(R.string.manga_sources),
+					style = MaterialTheme.typography.displaySmall,
+					color = MaterialTheme.colorScheme.onPrimaryContainer,
+					modifier = Modifier.weight(1f),
+				)
+				Surface(
+					color = MaterialTheme.colorScheme.tertiaryContainer,
+					contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+					shape = androidx.compose.foundation.shape.CircleShape,
+					shadowElevation = 3.dp,
+					modifier = Modifier.size(48.dp).clickable { viewModel.openRandom() },
+				) {
+					Box(contentAlignment = Alignment.Center) {
+						Icon(Icons.Filled.Shuffle, contentDescription = stringResource(R.string.random_manga))
+					}
 				}
 			}
 		}
@@ -386,36 +401,64 @@ fun SearchResultsScreen(
 }
 
 /** Common top-level list screen backed by any [MangaListViewModel] (history, favourites, updates, local, …). */
-/** Expressive in-content header: big emphasized title + full-width search pill. */
+/**
+ * Expressive colour-block header: primary-container sheet with 32dp bottom
+ * corners, display-size title, and a search pill floating over its edge.
+ */
 @Composable
 fun ExpressiveScreenHeader(
 	title: String,
 	onOpenSearch: (() -> Unit)? = null,
 ) {
-	Column(
-		modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 10.dp),
-		verticalArrangement = Arrangement.spacedBy(14.dp),
-	) {
-		Text(title, style = MaterialTheme.typography.headlineLarge)
-		if (onOpenSearch != null) {
+	Column(Modifier.fillMaxWidth()) {
+		Box(Modifier.fillMaxWidth()) {
 			Surface(
-				color = MaterialTheme.colorScheme.surfaceContainerHigh,
-				shape = androidx.compose.foundation.shape.CircleShape,
-				modifier = Modifier.fillMaxWidth().clickable { onOpenSearch() },
+				color = MaterialTheme.colorScheme.primaryContainer,
+				shape = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp),
+				modifier = Modifier.fillMaxWidth(),
 			) {
-				Row(
-					modifier = Modifier.padding(horizontal = 18.dp, vertical = 15.dp),
-					horizontalArrangement = Arrangement.spacedBy(12.dp),
-					verticalAlignment = Alignment.CenterVertically,
+				Text(
+					title,
+					style = MaterialTheme.typography.displaySmall,
+					color = MaterialTheme.colorScheme.onPrimaryContainer,
+					modifier = Modifier.padding(
+						start = 20.dp,
+						end = 20.dp,
+						top = 20.dp,
+						bottom = if (onOpenSearch != null) 38.dp else 20.dp,
+					),
+				)
+			}
+			if (onOpenSearch != null) {
+				Surface(
+					color = MaterialTheme.colorScheme.surfaceContainerLowest,
+					shape = androidx.compose.foundation.shape.CircleShape,
+					shadowElevation = 3.dp,
+					modifier = Modifier
+						.align(Alignment.BottomCenter)
+						.padding(horizontal = 20.dp)
+						.fillMaxWidth()
+						.clickable { onOpenSearch() },
 				) {
-					Icon(Icons.Filled.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-					Text(
-						stringResource(R.string.search_manga),
-						style = MaterialTheme.typography.bodyLarge,
-						color = MaterialTheme.colorScheme.onSurfaceVariant,
-					)
+					Row(
+						modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+						horizontalArrangement = Arrangement.spacedBy(12.dp),
+						verticalAlignment = Alignment.CenterVertically,
+					) {
+						Icon(Icons.Filled.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+						Text(
+							stringResource(R.string.search_manga),
+							style = MaterialTheme.typography.bodyLarge,
+							color = MaterialTheme.colorScheme.onSurfaceVariant,
+						)
+					}
 				}
 			}
+		}
+		if (onOpenSearch != null) {
+			androidx.compose.foundation.layout.Spacer(Modifier.height(26.dp))
+		} else {
+			androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
 		}
 	}
 }

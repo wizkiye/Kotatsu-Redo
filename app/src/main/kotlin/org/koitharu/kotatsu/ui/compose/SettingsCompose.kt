@@ -93,42 +93,42 @@ fun MoreHubScreen(
 			item {
 				SettingsNavRow(
 					title = stringResource(R.string.updates),
-					icon = { Icon(Icons.Filled.TipsAndUpdates, contentDescription = null) },
+					icon = { NavIconCircle(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, Icons.Filled.TipsAndUpdates) },
 					onClick = { onNavigate(Routes.UPDATES) },
 				)
 			}
 			item {
 				SettingsNavRow(
 					title = stringResource(R.string.local_manga),
-					icon = { Icon(Icons.Filled.Folder, contentDescription = null) },
+					icon = { NavIconCircle(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, Icons.Filled.Folder) },
 					onClick = { onNavigate(Routes.LOCAL) },
 				)
 			}
 			item {
 				SettingsNavRow(
 					title = stringResource(R.string.bookmarks),
-					icon = { Icon(Icons.Filled.Bookmark, contentDescription = null) },
+					icon = { NavIconCircle(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, Icons.Filled.Bookmark) },
 					onClick = { onNavigate(Routes.BOOKMARKS) },
 				)
 			}
 			item {
 				SettingsNavRow(
 					title = stringResource(R.string.suggestions),
-					icon = { Icon(Icons.Filled.Layers, contentDescription = null) },
+					icon = { NavIconCircle(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, Icons.Filled.Layers) },
 					onClick = { onNavigate(Routes.SUGGESTIONS) },
 				)
 			}
 			item {
 				SettingsNavRow(
 					title = stringResource(R.string.search),
-					icon = { Icon(Icons.Filled.Search, contentDescription = null) },
+					icon = { NavIconCircle(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, Icons.Filled.Search) },
 					onClick = { onNavigate(Routes.SEARCH_HUB) },
 				)
 			}
 			item {
 				SettingsNavRow(
 					title = stringResource(R.string.settings),
-					icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+					icon = { NavIconCircle(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, Icons.Filled.Settings) },
 					onClick = { onNavigate(Routes.SETTINGS) },
 				)
 			}
@@ -348,6 +348,24 @@ fun SettingsToggleRow(title: String, checked: Boolean, onCheckedChange: (Boolean
 }
 
 @Composable
+private fun NavIconCircle(
+	container: androidx.compose.ui.graphics.Color,
+	content: androidx.compose.ui.graphics.Color,
+	icon: androidx.compose.ui.graphics.vector.ImageVector,
+) {
+	androidx.compose.material3.Surface(
+		color = container,
+		contentColor = content,
+		shape = androidx.compose.foundation.shape.CircleShape,
+		modifier = Modifier.size(44.dp),
+	) {
+		androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+			Icon(icon, contentDescription = null)
+		}
+	}
+}
+
+@Composable
 fun SettingsNavRow(title: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
 	Card(
 		onClick = onClick,
@@ -365,4 +383,5 @@ fun SettingsNavRow(title: String, icon: @Composable () -> Unit, onClick: () -> U
 		}
 	}
 }
+
 

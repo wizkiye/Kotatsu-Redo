@@ -415,7 +415,7 @@ private fun FloatingNavBar(
 	onSelect: (String) -> Unit,
 ) {
 	androidx.compose.material3.Surface(
-		color = MaterialTheme.colorScheme.surfaceContainerHigh,
+		color = MaterialTheme.colorScheme.primaryContainer,
 		shape = RoundedCornerShape(32.dp),
 		shadowElevation = 3.dp,
 		modifier = Modifier
@@ -435,7 +435,7 @@ private fun FloatingNavBar(
 				)
 				val pillColor by animateColorAsState(
 					targetValue = if (selected) {
-						MaterialTheme.colorScheme.primaryContainer
+						MaterialTheme.colorScheme.primary
 					} else {
 						Color.Transparent
 					},
@@ -444,9 +444,9 @@ private fun FloatingNavBar(
 				)
 				val iconTint by animateColorAsState(
 					targetValue = if (selected) {
-						MaterialTheme.colorScheme.primary
+						MaterialTheme.colorScheme.onPrimary
 					} else {
-						MaterialTheme.colorScheme.onSurfaceVariant
+						MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
 					},
 					animationSpec = spring(dampingRatio = 1f, stiffness = 1600f),
 					label = "navIconTint",
@@ -472,11 +472,7 @@ private fun FloatingNavBar(
 						text = dest.label,
 						style = MaterialTheme.typography.labelSmall,
 						fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-						color = if (selected) {
-							MaterialTheme.colorScheme.onSurface
-						} else {
-							MaterialTheme.colorScheme.onSurfaceVariant
-						},
+						color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = if (selected) 1f else 0.78f),
 						maxLines = 1,
 					)
 				}
