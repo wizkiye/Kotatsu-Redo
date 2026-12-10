@@ -108,7 +108,7 @@ jobs:
             python3 .github/scripts/tap_text.py Top || true
             sleep 40
             adb exec-out screencap -p > shots/09-discover-top.png
-            adb shell input tap 540 1850
+            adb shell input tap 270 950
             sleep 20
             adb exec-out screencap -p > shots/10-details.png
             adb shell input swipe 540 1800 540 900 300
