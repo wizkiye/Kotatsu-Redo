@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -33,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +48,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -85,9 +90,18 @@ fun DiscoverScreen(
 	val top by viewModel.topContent.collectAsStateWithLifecycle()
 	val context = LocalContext.current
 	val currentModels = if (tab == DiscoverTab.TOP) top else forYou
-	val hero: MangaListModel? = currentModels.filterIsInstance<MangaListModel>().firstOrNull()
-		?: currentModels.filterIsInstance<org.koitharu.kotatsu.discover.ui.DiscoverRowItem>()
-			.firstOrNull()?.items?.filterIsInstance<MangaListModel>()?.firstOrNull()
+	val heroModels = remember(currentModels) {
+		val all = mutableListOf<MangaListModel>()
+		for (m in currentModels) {
+			when (m) {
+				is MangaListModel -> all += m
+				is org.koitharu.kotatsu.discover.ui.DiscoverRowItem -> all += m.items.filterIsInstance<MangaListModel>()
+				else -> {}
+			}
+		}
+		all.distinctBy { it.id }.take(5)
+	}
+	val hero: MangaListModel? = heroModels.firstOrNull()
 
 	Column(Modifier.fillMaxSize()) {
 		Surface(
@@ -117,22 +131,27 @@ fun DiscoverScreen(
 				}
 			}
 		}
-		SingleChoiceSegmentedButtonRow(
+		// Expressive connected button group: toggle buttons morph shape on selection (material3 1.5).
+		androidx.compose.foundation.layout.FlowRow(
 			modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+			horizontalArrangement = Arrangement.spacedBy(androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween),
+			verticalArrangement = Arrangement.spacedBy(2.dp),
 		) {
-			DiscoverTab.entries.forEachIndexed { index, t ->
-				SegmentedButton(
-					shape = SegmentedButtonDefaults.itemShape(index = index, count = DiscoverTab.entries.size),
-					selected = tab == t,
-					onClick = { viewModel.setTab(t) },
-					colors = SegmentedButtonDefaults.colors(
-						activeContainerColor = MaterialTheme.colorScheme.primary,
-						activeContentColor = MaterialTheme.colorScheme.onPrimary,
-						inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-						inactiveContentColor = MaterialTheme.colorScheme.onSurface,
-					),
-					icon = {},
-				) { Text(stringResource(t.titleRes)) }
+			ToggleButton(
+				checked = tab == DiscoverTab.FOR_YOU,
+				onCheckedChange = { viewModel.setTab(DiscoverTab.FOR_YOU) },
+				shapes = androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes(),
+				modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+			) {
+				Text(stringResource(DiscoverTab.FOR_YOU.titleRes))
+			}
+			ToggleButton(
+				checked = tab == DiscoverTab.TOP,
+				onCheckedChange = { viewModel.setTab(DiscoverTab.TOP) },
+				shapes = androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes(),
+				modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+			) {
+				Text(stringResource(DiscoverTab.TOP.titleRes))
 			}
 		}
 		if (tab == DiscoverTab.TOP) {
@@ -165,7 +184,56 @@ fun DiscoverScreen(
 				}
 			}
 		}
-		if (hero != null) {
+		if (heroModels.size > 1) {
+			// Expressive hero carousel (material3 1.5): centered hero item with flanking peeks.
+			val carouselState = androidx.compose.material3.carousel.rememberCarouselState { heroModels.size }
+			androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel(
+				state = carouselState,
+				modifier = Modifier.fillMaxWidth().height(240.dp).padding(vertical = 10.dp),
+				contentPadding = PaddingValues(horizontal = 16.dp),
+			) { index ->
+				val item = heroModels[index]
+				Box(
+					modifier = Modifier
+						.fillMaxSize()
+						.clip(RoundedCornerShape(32.dp))
+						.clickable { onOpenManga(item.manga) },
+				) {
+					MangaCover(item.coverUrl, item.title, Modifier.fillMaxSize())
+					Box(
+						Modifier.fillMaxSize().background(
+							Brush.verticalGradient(
+								colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.82f)),
+								startY = 300f,
+							),
+						),
+					)
+					Column(
+						modifier = Modifier.align(Alignment.BottomStart).padding(20.dp),
+						verticalArrangement = Arrangement.spacedBy(8.dp),
+					) {
+						Surface(
+							color = MaterialTheme.colorScheme.tertiaryContainer,
+							contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+							shape = androidx.compose.foundation.shape.CircleShape,
+						) {
+							Text(
+								if (index == 0) "FEATURED" else item.source.getTitle(context).uppercase(),
+								style = MaterialTheme.typography.labelSmall,
+								modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+							)
+						}
+						Text(
+							item.title,
+							style = MaterialTheme.typography.headlineSmall,
+							color = Color.White,
+							maxLines = 2,
+							overflow = TextOverflow.Ellipsis,
+						)
+					}
+				}
+			}
+		} else if (hero != null) {
 			FeaturedMangaCard(
 				model = hero,
 				sourceLabel = hero.source.getTitle(context),

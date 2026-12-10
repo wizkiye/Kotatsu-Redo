@@ -553,6 +553,7 @@ private fun ErrorStateBox(state: ErrorState, onRetry: () -> Unit) {
 	}
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LoadingBox(model: ListModel) {
 	Column(
@@ -560,7 +561,8 @@ private fun LoadingBox(model: ListModel) {
 		horizontalAlignment = Alignment.CenterHorizontally,
 		verticalArrangement = Arrangement.spacedBy(12.dp),
 	) {
-		androidx.compose.material3.LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+		// Morphing-shape expressive loading indicator (material3 1.5, still experimental API).
+		androidx.compose.material3.ContainedLoadingIndicator(Modifier.size(64.dp))
 		val res = (model as? LoadingState)?.textResId ?: 0
 		if (res != 0) {
 			Text(stringResource(res), color = MaterialTheme.colorScheme.onSurfaceVariant)

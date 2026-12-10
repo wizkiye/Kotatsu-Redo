@@ -25,6 +25,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +43,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -201,23 +205,30 @@ fun SettingsScreen(
 					modifier = Modifier.fillMaxWidth(),
 				) {
 					Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-						ListMode.entries.forEach { mode ->
-							FilterChip(
-								selected = settings.listMode == mode,
-								onClick = {
-									settings.listMode = mode
-									tick++
-								},
-								label = {
-									Text(
-										when (mode) {
-											ListMode.LIST -> "List"
-											ListMode.DETAILED_LIST -> "Detailed list"
-											ListMode.GRID -> "Grid"
-										},
-									)
-								},
-							)
+						// Expressive connected toggle group for list mode.
+						androidx.compose.foundation.layout.FlowRow(
+							modifier = Modifier.fillMaxWidth(),
+							horizontalArrangement = Arrangement.spacedBy(androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween),
+							verticalArrangement = Arrangement.spacedBy(2.dp),
+						) {
+							ToggleButton(
+								checked = settings.listMode == ListMode.LIST,
+								onCheckedChange = { settings.listMode = ListMode.LIST; tick++ },
+								shapes = androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes(),
+								modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+							) { Text("List") }
+							ToggleButton(
+								checked = settings.listMode == ListMode.DETAILED_LIST,
+								onCheckedChange = { settings.listMode = ListMode.DETAILED_LIST; tick++ },
+								shapes = androidx.compose.material3.ButtonGroupDefaults.connectedMiddleButtonShapes(),
+								modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+							) { Text("Detailed") }
+							ToggleButton(
+								checked = settings.listMode == ListMode.GRID,
+								onCheckedChange = { settings.listMode = ListMode.GRID; tick++ },
+								shapes = androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes(),
+								modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+							) { Text("Grid") }
 						}
 						Text(stringResource(R.string.grid_size), style = MaterialTheme.typography.titleSmall)
 						var size by remember(settings.gridSize) { mutableStateOf(settings.gridSize.toFloat()) }

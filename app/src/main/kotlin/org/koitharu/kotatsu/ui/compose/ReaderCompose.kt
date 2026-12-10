@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -76,7 +77,7 @@ import org.koitharu.kotatsu.reader.ui.pager.ReaderPage
  * Known v1 gaps vs the old SubsamplingScaleImageView reader: no pinch zoom,
  * no double-page spread, no tap-grid actions (tap zones: prev / chrome / next).
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ReaderScreen(
 	onBack: () -> Unit,
@@ -116,7 +117,7 @@ fun ReaderScreen(
 	Box(Modifier.fillMaxSize().background(Color.Black)) {
 		if (pages.isEmpty()) {
 			Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-				androidx.compose.material3.LinearWavyProgressIndicator(Modifier.padding(horizontal = 48.dp))
+				androidx.compose.material3.LoadingIndicator(Modifier.size(56.dp))
 			}
 		} else if (mode == ReaderMode.WEBTOON) {
 			val listState = rememberLazyListState()
@@ -292,38 +293,31 @@ private fun ReaderBottomChrome(
 ) {
 	if (mode == ReaderMode.WEBTOON) return
 	Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-		AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut()) {
-			Surface(
-				color = Color.Black.copy(alpha = 0.55f),
-				contentColor = Color.White,
-				shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-				modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-			) {
-				Row(
-					modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-					verticalAlignment = Alignment.CenterVertically,
-					horizontalArrangement = Arrangement.spacedBy(4.dp),
-				) {
-					IconButton(onClick = onPrevChapter) { Icon(Icons.Filled.KeyboardArrowLeft, contentDescription = null) }
-					if (pages.isNotEmpty()) {
-						Slider(
-							value = currentIndex.toFloat(),
-							onValueChange = { onPageSelected(it.toInt().coerceIn(0, pages.lastIndex)) },
-							valueRange = 0f..pages.lastIndex.toFloat(),
-							modifier = Modifier.weight(1f),
-						)
-						Text(
-							text = "${currentIndex + 1} / ${pages.size}",
-							style = MaterialTheme.typography.labelMedium,
-							modifier = Modifier.padding(horizontal = 4.dp),
-						)
-					} else {
-						Box(Modifier.weight(1f))
-					}
-					IconButton(onClick = onNextChapter) { Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null) }
+		// Expressive floating toolbar (material3 1.5): expands/collapses with chrome visibility.
+		androidx.compose.material3.HorizontalFloatingToolbar(
+			expanded = visible,
+			modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+			content = {
+				IconButton(onClick = onPrevChapter) { Icon(Icons.Filled.KeyboardArrowLeft, contentDescription = null) }
+				if (pages.isNotEmpty()) {
+					Slider(
+						value = currentIndex.toFloat(),
+						onValueChange = { onPageSelected(it.toInt().coerceIn(0, pages.lastIndex)) },
+						valueRange = 0f..pages.lastIndex.toFloat(),
+						modifier = Modifier.weight(1f),
+					)
 				}
-			}
-		}
+				IconButton(onClick = onNextChapter) { Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null) }
+			},
+			trailingContent = {
+				if (pages.isNotEmpty()) {
+					Text(
+						text = "${currentIndex + 1}/${pages.size}",
+						style = MaterialTheme.typography.labelLarge,
+						modifier = Modifier.padding(horizontal = 8.dp),
+					)
+				}
+			},
+		)
 	}
 }
-

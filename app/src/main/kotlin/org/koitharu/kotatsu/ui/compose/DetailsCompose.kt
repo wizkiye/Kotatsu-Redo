@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AssistChip
@@ -38,6 +39,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,7 +66,7 @@ import org.koitharu.kotatsu.parsers.model.Manga
  * description, branch selector, chapter list and related titles.
  * All data flows from the original [DetailsViewModel].
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DetailsScreen(
 	onBack: () -> Unit,
@@ -100,7 +104,7 @@ fun DetailsScreen(
 		val current = manga
 		if (current == null) {
 			Box(Modifier.fillMaxSize().padding(padding), contentAlignment = androidx.compose.ui.Alignment.Center) {
-				androidx.compose.material3.LinearWavyProgressIndicator(Modifier.padding(horizontal = 48.dp))
+				androidx.compose.material3.ContainedLoadingIndicator(Modifier.size(64.dp))
 			}
 			return@Scaffold
 		}
@@ -159,23 +163,53 @@ fun DetailsScreen(
 				}
 			}
 			item {
+				// Expressive SplitButton (material3 1.5): primary action + trailing menu trigger.
+				var splitMenuExpanded by remember { mutableStateOf(false) }
 				Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-					Button(
-						onClick = { onOpenReader(current.id, 0L) },
-						shape = androidx.compose.foundation.shape.CircleShape,
-						modifier = Modifier.weight(1f).height(56.dp),
-					) {
-						Icon(Icons.Filled.PlayArrow, contentDescription = null)
-						Text(stringResource(R.string.read), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
-					}
-					FilledTonalButton(
-						onClick = { viewModel.download(null, allowMeteredNetwork = true) },
-						shape = androidx.compose.foundation.shape.CircleShape,
-						modifier = Modifier.size(56.dp),
-						contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-					) {
-						Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.download))
-					}
+					androidx.compose.material3.SplitButtonLayout(
+						leadingButton = {
+							Button(
+								onClick = { onOpenReader(current.id, 0L) },
+								shape = androidx.compose.foundation.shape.CircleShape,
+								modifier = Modifier.weight(1f).height(56.dp),
+							) {
+								Icon(Icons.Filled.PlayArrow, contentDescription = null)
+								Text(stringResource(R.string.read), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
+							}
+						},
+						trailingButton = {
+							Box {
+								IconButton(
+									onClick = { splitMenuExpanded = true },
+									modifier = Modifier.size(56.dp),
+								) {
+									Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+								}
+								androidx.compose.material3.DropdownMenu(
+									expanded = splitMenuExpanded,
+									onDismissRequest = { splitMenuExpanded = false },
+								) {
+									androidx.compose.material3.DropdownMenuItem(
+										text = { Text(stringResource(R.string.download)) },
+										leadingIcon = { Icon(Icons.Filled.Download, contentDescription = null) },
+										onClick = {
+											viewModel.download(null, allowMeteredNetwork = true)
+											splitMenuExpanded = false
+										},
+									)
+									androidx.compose.material3.DropdownMenuItem(
+										text = { Text(stringResource(R.string.retry)) },
+										leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+										onClick = {
+											viewModel.reload()
+											splitMenuExpanded = false
+										},
+									)
+								}
+							}
+						},
+						modifier = Modifier.weight(1f),
+					)
 				}
 			}
 			item {
