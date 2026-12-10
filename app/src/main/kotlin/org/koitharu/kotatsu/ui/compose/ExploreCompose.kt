@@ -425,7 +425,7 @@ fun ExpressiveScreenHeader(
 						start = 20.dp,
 						end = 20.dp,
 						top = 20.dp,
-						bottom = if (onOpenSearch != null) 38.dp else 20.dp,
+						bottom = if (onOpenSearch != null) 80.dp else 20.dp,
 					),
 				)
 			}
@@ -436,7 +436,7 @@ fun ExpressiveScreenHeader(
 					shadowElevation = 3.dp,
 					modifier = Modifier
 						.align(Alignment.BottomCenter)
-						.padding(horizontal = 20.dp)
+						.padding(start = 20.dp, end = 20.dp, bottom = 14.dp)
 						.fillMaxWidth()
 						.clickable { onOpenSearch() },
 				) {
@@ -456,7 +456,7 @@ fun ExpressiveScreenHeader(
 			}
 		}
 		if (onOpenSearch != null) {
-			androidx.compose.foundation.layout.Spacer(Modifier.height(26.dp))
+			androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
 		} else {
 			androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
 		}

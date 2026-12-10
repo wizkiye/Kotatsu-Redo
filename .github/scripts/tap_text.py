@@ -27,18 +27,26 @@ def main():
     except ET.ParseError as e:
         print(f"xml parse failed: {e}", file=sys.stderr)
         return 1
-    for node in root.iter("node"):
+    nodes = list(root.iter("node"))
+
+    def matches(node, exact):
         label = (node.get("text") or "") + " " + (node.get("content-desc") or "")
-        if needle in label.lower():
-            bounds = node.get("bounds") or ""
-            m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
-            if not m:
-                continue
-            x1, y1, x2, y2 = (int(v) for v in m.groups())
-            x, y = (x1 + x2) // 2, (y1 + y2) // 2
-            print(f"tapping '{label.strip()}' at {x},{y}")
-            sh("adb", "shell", "input", "tap", str(x), str(y))
-            return 0
+        label = label.strip().lower()
+        return label == needle if exact else needle in label
+
+    # Exact matches first (e.g. nav label "Sources" over the "No manga sources" heading).
+    ordered = [n for n in nodes if matches(n, True)] + [n for n in nodes if matches(n, False)]
+    for node in ordered:
+        label = (node.get("text") or "") + " " + (node.get("content-desc") or "")
+        bounds = node.get("bounds") or ""
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
+        if not m:
+            continue
+        x1, y1, x2, y2 = (int(v) for v in m.groups())
+        x, y = (x1 + x2) // 2, (y1 + y2) // 2
+        print(f"tapping '{label.strip()}' at {x},{y}")
+        sh("adb", "shell", "input", "tap", str(x), str(y))
+        return 0
     print(f"not found: {needle}", file=sys.stderr)
     return 1
 

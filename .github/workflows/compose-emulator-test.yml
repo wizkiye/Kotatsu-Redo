@@ -65,9 +65,28 @@ jobs:
             python3 .github/scripts/tap_text.py Close || true
             sleep 2
             adb exec-out screencap -p > shots/02-after-setup.png
-            # Seed real data: enable the MangaDex-like source directly in Room (no setup UI in Compose yet).
+            # Seed real data host-side: pull Room DB, enable DEX source via python sqlite3, push back.
             adb shell am force-stop io.github.kotatsuredo.kotatsu.debug
-            adb shell "run-as io.github.kotatsuredo.kotatsu.debug sqlite3 databases/kotatsu-db \"UPDATE sources SET enabled=1 WHERE source LIKE '%DEX%'; SELECT source,enabled FROM sources WHERE enabled=1;\"" || echo SEED_FAILED
+            sleep 2
+            adb shell run-as io.github.kotatsuredo.kotatsu.debug cp databases/kotatsu-db /sdcard/kotatsu-db
+            adb shell run-as io.github.kotatsuredo.kotatsu.debug cp databases/kotatsu-db-wal /sdcard/kotatsu-db-wal || true
+            adb pull /sdcard/kotatsu-db ./kotatsu-db
+            adb pull /sdcard/kotatsu-db-wal ./kotatsu-db-wal || true
+            python3 - <<'PYEOF'
+            import sqlite3
+            con = sqlite3.connect('kotatsu-db')
+            rows = con.execute("SELECT source, enabled FROM sources").fetchall()
+            print('sources total:', len(rows))
+            print('dex rows:', [r for r in rows if 'DEX' in r[0].upper()])
+            cur = con.execute("UPDATE sources SET enabled=1 WHERE source LIKE '%DEX%'")
+            print('updated:', cur.rowcount)
+            con.commit()
+            print('checkpoint:', con.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchall())
+            con.close()
+            PYEOF
+            adb push ./kotatsu-db /sdcard/kotatsu-db
+            adb shell run-as io.github.kotatsuredo.kotatsu.debug cp /sdcard/kotatsu-db databases/kotatsu-db
+            adb shell run-as io.github.kotatsuredo.kotatsu.debug rm -f databases/kotatsu-db-wal databases/kotatsu-db-shm
             adb shell am start -W -n io.github.kotatsuredo.kotatsu.debug/org.koitharu.kotatsu.ui.compose.MainComposeActivity
             sleep 8
             python3 .github/scripts/tap_text.py Discover || true
@@ -98,7 +117,7 @@ jobs:
             python3 .github/scripts/tap_text.py Top || true
             sleep 25
             adb exec-out screencap -p > shots/09-discover-top.png
-            adb shell input tap 270 1500
+            adb shell input tap 540 1850
             sleep 8
             adb exec-out screencap -p > shots/10-details.png
             adb shell input swipe 540 1800 540 900 300
