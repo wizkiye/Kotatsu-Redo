@@ -30,3 +30,4 @@
 /.idea/AndroidProjectSystem.xml
 /.idea
 /app/release
+__pycache__/

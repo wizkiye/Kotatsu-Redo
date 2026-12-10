@@ -74,18 +74,7 @@ jobs:
             adb exec-out run-as io.github.kotatsuredo.kotatsu.debug cat files/kotatsu-db > ./kotatsu-db || true
             adb exec-out run-as io.github.kotatsuredo.kotatsu.debug cat files/kotatsu-db-wal > ./kotatsu-db-wal || true
             ls -la kotatsu-db kotatsu-db-wal || true
-            python3 - <<'PYEOF' || true
-            import sqlite3
-            con = sqlite3.connect('kotatsu-db')
-            rows = con.execute("SELECT source, enabled FROM sources").fetchall()
-            print('sources total:', len(rows))
-            print('dex rows:', [r for r in rows if 'DEX' in r[0].upper()])
-            cur = con.execute("UPDATE sources SET enabled=1 WHERE source LIKE '%DEX%'")
-            print('updated:', cur.rowcount)
-            con.commit()
-            print('checkpoint:', con.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchall())
-            con.close()
-            PYEOF
+            python3 .github/scripts/seed_db.py || true
             adb push ./kotatsu-db /data/local/tmp/kotatsu-db || true
             adb shell run-as io.github.kotatsuredo.kotatsu.debug cp /data/local/tmp/kotatsu-db databases/kotatsu-db || true
             adb shell run-as io.github.kotatsuredo.kotatsu.debug rm -f databases/kotatsu-db-wal databases/kotatsu-db-shm files/kotatsu-db files/kotatsu-db-wal || true
