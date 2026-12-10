@@ -73,7 +73,7 @@ import org.koitharu.kotatsu.parsers.model.Manga
 fun DetailsScreen(
 	onBack: () -> Unit,
 	onOpenReader: (mangaId: Long, chapterId: Long) -> Unit,
-	onOpenManga: (Long) -> Unit,
+	onOpenManga: (Manga) -> Unit,
 	viewModel: DetailsViewModel = hiltViewModel(),
 ) {
 	val manga by viewModel.manga.collectAsStateWithLifecycle()
@@ -105,8 +105,25 @@ fun DetailsScreen(
 	) { padding ->
 		val current = manga
 		if (current == null) {
+			val emptyReason by viewModel.emptyReason.collectAsStateWithLifecycle()
 			Box(Modifier.fillMaxSize().padding(padding), contentAlignment = androidx.compose.ui.Alignment.Center) {
-				androidx.compose.material3.ContainedLoadingIndicator(Modifier.size(64.dp))
+				if (emptyReason == null) {
+					androidx.compose.material3.ContainedLoadingIndicator(Modifier.size(64.dp))
+				} else {
+					Column(
+						horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+						verticalArrangement = Arrangement.spacedBy(14.dp),
+						modifier = Modifier.padding(24.dp),
+					) {
+						Text(
+							stringResource(R.string.error_occurred),
+							style = MaterialTheme.typography.headlineSmall,
+						)
+						Button(onClick = { viewModel.reload() }, shape = androidx.compose.foundation.shape.CircleShape) {
+							Text(stringResource(R.string.retry))
+						}
+					}
+				}
 			}
 			return@Scaffold
 		}
@@ -173,7 +190,7 @@ fun DetailsScreen(
 					androidx.compose.material3.SplitButtonLayout(
 						leadingButton = {
 							Button(
-								onClick = { onOpenReader(current.id, 0L) },
+								onClick = { MangaHandoff.put(current); onOpenReader(current.id, 0L) },
 								shape = androidx.compose.foundation.shape.CircleShape,
 								modifier = Modifier.weight(1f).height(56.dp),
 							) {
@@ -307,7 +324,7 @@ fun DetailsScreen(
 				}
 			}
 			items(chapters, key = { "ch:${it.chapter.id}" }) { item ->
-				ChapterRow(item = item, onClick = { onOpenReader(current.id, item.chapter.id) })
+				ChapterRow(item = item, onClick = { MangaHandoff.put(current); onOpenReader(current.id, item.chapter.id) })
 			}
 			if (related.isNotEmpty()) {
 				item {
@@ -317,7 +334,7 @@ fun DetailsScreen(
 					LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 						items(related) { model ->
 							Column(
-								modifier = Modifier.width(110.dp).clickable { onOpenManga(model.id) },
+								modifier = Modifier.width(110.dp).clickable { onOpenManga(model.manga) },
 								verticalArrangement = Arrangement.spacedBy(6.dp),
 							) {
 								MangaCover(

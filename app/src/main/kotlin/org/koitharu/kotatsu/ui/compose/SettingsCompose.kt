@@ -298,7 +298,7 @@ fun SettingsScreen(
 @Composable
 fun BookmarksScreen(
 	onBack: () -> Unit,
-	onOpenManga: (Long) -> Unit,
+	onOpenManga: (org.koitharu.kotatsu.parsers.model.Manga) -> Unit,
 	viewModel: AllBookmarksViewModel = hiltViewModel(),
 ) {
 	val models by viewModel.content.collectAsStateWithLifecycle()
@@ -319,7 +319,7 @@ fun BookmarksScreen(
 			models = models,
 			listMode = settings.listMode,
 			modifier = Modifier.padding(padding),
-			onMangaClick = { onOpenManga(it.id) },
+			onMangaClick = { onOpenManga(it) },
 		)
 	}
 }

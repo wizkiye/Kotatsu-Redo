@@ -97,7 +97,10 @@ class DetailsViewModel @Inject constructor(
 	val mangaId = intent.mangaId
 
 	init {
+		// Compose navigation passes only the manga id; fall back to the in-memory
+		// handoff (see ui/compose/MangaHandoff) when no parcelable was supplied.
 		mangaDetails.value = intent.manga?.let { MangaDetails(it) }
+			?: org.koitharu.kotatsu.ui.compose.MangaHandoff.consume(mangaId)?.let { MangaDetails(it) }
 	}
 
 	val history = historyRepository.observeOne(mangaId)

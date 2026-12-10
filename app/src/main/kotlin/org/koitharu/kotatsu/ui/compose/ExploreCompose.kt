@@ -286,7 +286,7 @@ fun SearchHubScreen(
 @Composable
 fun SearchResultsScreen(
 	onBack: () -> Unit,
-	onOpenManga: (Long) -> Unit,
+	onOpenManga: (Manga) -> Unit,
 	viewModel: SearchViewModel = hiltViewModel(),
 ) {
 	val models by viewModel.list.collectAsStateWithLifecycle()
@@ -330,7 +330,7 @@ fun SearchResultsScreen(
 						LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 							items(section.list) { m: MangaListModel ->
 								Column(
-									modifier = Modifier.width(110.dp).clickable { onOpenManga(m.id) },
+									modifier = Modifier.width(110.dp).clickable { onOpenManga(m.manga) },
 									verticalArrangement = Arrangement.spacedBy(6.dp),
 								) {
 									MangaCover(m.coverUrl, m.title, Modifier.size(width = 110.dp, height = 146.dp).clip(RoundedCornerShape(20.dp)))
@@ -421,7 +421,7 @@ fun ExpressiveScreenHeader(
 fun ViewModelListScreen(
 	title: String,
 	viewModel: MangaListViewModel,
-	onOpenManga: (Long) -> Unit,
+	onOpenManga: (Manga) -> Unit,
 	modifier: Modifier = Modifier,
 	onOpenSearch: (() -> Unit)? = null,
 ) {
@@ -434,7 +434,7 @@ fun ViewModelListScreen(
 			listMode = mode,
 			onRefresh = { viewModel.onRefresh() },
 			onRetry = { viewModel.onRetry() },
-			onMangaClick = { onOpenManga(it.id) },
+			onMangaClick = { onOpenManga(it) },
 			onQuickFilterClick = { chip ->
 				(viewModel as? org.koitharu.kotatsu.list.domain.QuickFilterListener)?.let { listener ->
 					quickFilterOption(chip)?.let { option -> listener.setFilterOption(option, !chip.isChecked) }
@@ -448,7 +448,7 @@ fun ViewModelListScreen(
 @Composable
 fun RemoteListScreen(
 	onBack: () -> Unit,
-	onOpenManga: (Long) -> Unit,
+	onOpenManga: (Manga) -> Unit,
 	viewModel: org.koitharu.kotatsu.remotelist.ui.RemoteListViewModel = hiltViewModel(),
 ) {
 	val models by viewModel.content.collectAsStateWithLifecycle()
@@ -471,7 +471,7 @@ fun RemoteListScreen(
 			modifier = Modifier.padding(padding),
 			onRefresh = { viewModel.onRefresh() },
 			onRetry = { viewModel.onRetry() },
-			onMangaClick = { onOpenManga(it.id) },
+			onMangaClick = { onOpenManga(it) },
 			onLoadMore = { viewModel.loadNextPage() },
 		)
 	}

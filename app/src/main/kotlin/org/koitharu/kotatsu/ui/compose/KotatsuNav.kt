@@ -147,6 +147,7 @@ fun KotatsuApp(
 		mainViewModel.onOpenReader.collect { event ->
 			event?.consume(object : kotlinx.coroutines.flow.FlowCollector<org.koitharu.kotatsu.parsers.model.Manga> {
 				override suspend fun emit(value: org.koitharu.kotatsu.parsers.model.Manga) {
+					MangaHandoff.put(value)
 					navController.navigate(Routes.reader(value.id, 0L))
 				}
 			})
@@ -195,7 +196,7 @@ fun KotatsuApp(
 				ViewModelListScreen(
 					title = stringResource(R.string.history),
 					viewModel = vm,
-					onOpenManga = { navController.navigate(Routes.details(it)) },
+					onOpenManga = { manga -> MangaHandoff.put(manga); navController.navigate(Routes.details(manga.id)) },
 					onOpenSearch = { navController.navigate(Routes.SEARCH_HUB) },
 				)
 			}
@@ -204,20 +205,20 @@ fun KotatsuApp(
 				ViewModelListScreen(
 					title = stringResource(R.string.favourites),
 					viewModel = vm,
-					onOpenManga = { navController.navigate(Routes.details(it)) },
+					onOpenManga = { manga -> MangaHandoff.put(manga); navController.navigate(Routes.details(manga.id)) },
 					onOpenSearch = { navController.navigate(Routes.SEARCH_HUB) },
 				)
 			}
 			composable(Routes.DISCOVER) {
 				DiscoverScreen(
-					onOpenManga = { navController.navigate(Routes.details(it.id)) },
+					onOpenManga = { manga -> MangaHandoff.put(manga); navController.navigate(Routes.details(manga.id)) },
 					onOpenSearch = { navController.navigate(Routes.SEARCH_HUB) },
 				)
 			}
 			composable(Routes.SOURCES) {
 				SourcesScreen(
 					onOpenSource = { navController.navigate(Routes.remote(it.source.name)) },
-					onOpenManga = { navController.navigate(Routes.details(it.id)) },
+					onOpenManga = { manga -> MangaHandoff.put(manga); navController.navigate(Routes.details(manga.id)) },
 				)
 			}
 			composable(Routes.MORE) {
@@ -228,7 +229,7 @@ fun KotatsuApp(
 				ViewModelListScreen(
 					title = stringResource(R.string.updates),
 					viewModel = vm,
-					onOpenManga = { navController.navigate(Routes.details(it)) },
+					onOpenManga = { manga -> MangaHandoff.put(manga); navController.navigate(Routes.details(manga.id)) },
 					onOpenSearch = { navController.navigate(Routes.SEARCH_HUB) },
 				)
 			}
@@ -237,7 +238,7 @@ fun KotatsuApp(
 				ViewModelListScreen(
 					title = stringResource(R.string.local_manga),
 					viewModel = vm,
-					onOpenManga = { navController.navigate(Routes.details(it)) },
+					onOpenManga = { manga -> MangaHandoff.put(manga); navController.navigate(Routes.details(manga.id)) },
 					onOpenSearch = { navController.navigate(Routes.SEARCH_HUB) },
 				)
 			}
@@ -246,7 +247,7 @@ fun KotatsuApp(
 				ViewModelListScreen(
 					title = stringResource(R.string.suggestions),
 					viewModel = vm,
-					onOpenManga = { navController.navigate(Routes.details(it)) },
+					onOpenManga = { manga -> MangaHandoff.put(manga); navController.navigate(Routes.details(manga.id)) },
 					onOpenSearch = { navController.navigate(Routes.SEARCH_HUB) },
 				)
 			}
@@ -254,7 +255,7 @@ fun KotatsuApp(
 				val vm: AllBookmarksViewModel = hiltViewModel()
 				BookmarksScreen(
 					onBack = { navController.popBackStack() },
-					onOpenManga = { navController.navigate(Routes.details(it)) },
+					onOpenManga = { manga -> MangaHandoff.put(manga); navController.navigate(Routes.details(manga.id)) },
 					viewModel = vm,
 				)
 			}
@@ -265,7 +266,7 @@ fun KotatsuApp(
 				DetailsScreen(
 					onBack = { navController.popBackStack() },
 					onOpenReader = { mangaId, chapterId -> navController.navigate(Routes.reader(mangaId, chapterId)) },
-					onOpenManga = { navController.navigate(Routes.details(it)) },
+					onOpenManga = { manga -> MangaHandoff.put(manga); navController.navigate(Routes.details(manga.id)) },
 				)
 			}
 			composable(
@@ -283,7 +284,7 @@ fun KotatsuApp(
 			) {
 				RemoteListScreen(
 					onBack = { navController.popBackStack() },
-					onOpenManga = { navController.navigate(Routes.details(it)) },
+					onOpenManga = { manga -> MangaHandoff.put(manga); navController.navigate(Routes.details(manga.id)) },
 				)
 			}
 			composable(Routes.SEARCH_HUB) {
@@ -295,7 +296,7 @@ fun KotatsuApp(
 			) {
 				SearchResultsScreen(
 					onBack = { navController.popBackStack() },
-					onOpenManga = { navController.navigate(Routes.details(it)) },
+					onOpenManga = { manga -> MangaHandoff.put(manga); navController.navigate(Routes.details(manga.id)) },
 				)
 			}
 			composable(Routes.SETTINGS) {

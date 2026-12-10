@@ -130,7 +130,9 @@ class ReaderViewModel @Inject constructor(
     private var stateChangeJob: Job? = null
 
     init {
+        // Compose navigation passes only the manga id; fall back to handoff (see MangaHandoff).
         mangaDetails.value = intent.manga?.let { MangaDetails(it) }
+            ?: org.koitharu.kotatsu.ui.compose.MangaHandoff.consume(intent.mangaId)?.let { MangaDetails(it) }
     }
 
     val readerMode = MutableStateFlow<ReaderMode?>(null)
