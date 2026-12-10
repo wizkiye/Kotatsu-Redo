@@ -128,6 +128,8 @@ fun KotatsuApp(
 	initialMangaId: Long? = null,
 	dynamicColor: Boolean = true,
 	onDynamicColorChange: (Boolean) -> Unit = {},
+	darkMode: String = "dark",
+	onDarkModeChange: (String) -> Unit = {},
 ) {
 	val activity = LocalContext.current as? Activity
 	val navController = rememberNavController()
@@ -304,6 +306,8 @@ fun KotatsuApp(
 					onBack = { navController.popBackStack() },
 					dynamicColor = dynamicColor,
 					onDynamicColorChange = onDynamicColorChange,
+					darkMode = darkMode,
+					onDarkModeChange = onDarkModeChange,
 				)
 			}
 		}

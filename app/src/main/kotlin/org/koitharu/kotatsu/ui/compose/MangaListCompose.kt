@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -172,6 +173,7 @@ fun MangaListContent(
 						key = listModelKey(model, index),
 						span = { if (fullSpan) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
 					) {
+						Box(Modifier.animateItem()) {
 						MangaListModelItem(
 							model = model,
 							listMode = listMode,
@@ -182,6 +184,7 @@ fun MangaListContent(
 							onLoadMore = onLoadMore,
 							onRandomClick = onRandomClick,
 						)
+						}
 					}
 				}
 			}
@@ -193,6 +196,7 @@ fun MangaListContent(
 			) {
 				models.forEachIndexed { index, model ->
 					item(key = listModelKey(model, index)) {
+						Box(Modifier.animateItem()) {
 						MangaListModelItem(
 							model = model,
 							listMode = listMode,
@@ -203,6 +207,7 @@ fun MangaListContent(
 							onLoadMore = onLoadMore,
 							onRandomClick = onRandomClick,
 						)
+						}
 					}
 				}
 				if (onLoadMore != null) {
@@ -287,7 +292,7 @@ fun MangaCoverTile(
 			modifier = Modifier
 				.fillMaxWidth()
 				.aspectRatio(3f / 4f)
-				.clip(RoundedCornerShape(12.dp))
+				.clip(RoundedCornerShape(16.dp))
 				.background(MaterialTheme.colorScheme.surfaceContainer),
 		) {
 			MangaCover(
@@ -367,7 +372,7 @@ fun MangaCoverTile(
 			}
 			Text(
 				text = model.title,
-				style = MaterialTheme.typography.titleSmall.copy(
+				style = MaterialTheme.typography.titleMedium.copy(
 					color = Color.White,
 					shadow = androidx.compose.ui.graphics.Shadow(
 						color = Color(0xB3000000),
@@ -566,15 +571,19 @@ private fun EmptyStateBox(state: EmptyState) {
 			horizontalAlignment = Alignment.CenterHorizontally,
 			verticalArrangement = Arrangement.spacedBy(12.dp),
 		) {
-			Surface(
-				color = MaterialTheme.colorScheme.tertiaryContainer,
-				contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-				shape = androidx.compose.foundation.shape.CircleShape,
-				modifier = Modifier.size(80.dp),
+			Box(
+				modifier = Modifier
+					.size(96.dp)
+					.graphicsLayer(rotationZ = 8f)
+					.clip(RoundedCornerShape(28.dp))
+					.background(MaterialTheme.colorScheme.tertiaryContainer),
+				contentAlignment = Alignment.Center,
 			) {
-				Box(contentAlignment = Alignment.Center) {
-					ResIcon(state.icon, Modifier.size(40.dp))
-				}
+				ResIcon(
+					state.icon,
+					Modifier.size(44.dp).graphicsLayer(rotationZ = -8f),
+					tint = MaterialTheme.colorScheme.onTertiaryContainer,
+				)
 			}
 			if (state.textPrimary != 0) {
 				Text(

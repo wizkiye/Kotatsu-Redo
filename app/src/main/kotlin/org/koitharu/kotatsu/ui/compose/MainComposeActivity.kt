@@ -28,7 +28,13 @@ class MainComposeActivity : ComponentActivity() {
 		val entryPoint = composeEntryPoint()
 		setContent {
 			var dynamicColor by remember { mutableStateOf(isComposeDynamicColorEnabled()) }
-			KotatsuTheme(dynamicColor = dynamicColor) {
+			var darkMode by remember { mutableStateOf(getComposeDarkMode()) }
+			val darkTheme = when (darkMode) {
+				"dark" -> true
+				"light" -> false
+				else -> androidx.compose.foundation.isSystemInDarkTheme()
+			}
+			KotatsuTheme(darkTheme = darkTheme, dynamicColor = dynamicColor) {
 				CompositionLocalProvider(
 					LocalComposeImageLoader provides entryPoint.imageLoader(),
 					LocalComposeAppSettings provides entryPoint.appSettings(),
@@ -39,6 +45,11 @@ class MainComposeActivity : ComponentActivity() {
 						onDynamicColorChange = { enabled ->
 							dynamicColor = enabled
 							setComposeDynamicColorEnabled(enabled)
+						},
+						darkMode = darkMode,
+						onDarkModeChange = { mode ->
+							darkMode = mode
+							setComposeDarkMode(mode)
 						},
 					)
 				}

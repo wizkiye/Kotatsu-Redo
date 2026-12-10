@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -67,6 +68,17 @@ fun Context.setComposeDynamicColorEnabled(enabled: Boolean) {
 		.putBoolean(KEY_DYNAMIC_COLOR, enabled).apply()
 }
 
+private const val KEY_DARK_MODE = "dark_mode"
+
+/** "dark" (default — covers pop, the expressive identity), "light", or "auto" (system). */
+fun Context.getComposeDarkMode(): String =
+	getSharedPreferences(COMPOSE_PREFS, Context.MODE_PRIVATE).getString(KEY_DARK_MODE, "dark") ?: "dark"
+
+fun Context.setComposeDarkMode(mode: String) {
+	getSharedPreferences(COMPOSE_PREFS, Context.MODE_PRIVATE).edit()
+		.putString(KEY_DARK_MODE, mode).apply()
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MoreHubScreen(
@@ -84,6 +96,31 @@ fun MoreHubScreen(
 			contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
 			verticalArrangement = Arrangement.spacedBy(10.dp),
 		) {
+			item {
+				androidx.compose.material3.Surface(
+					color = MaterialTheme.colorScheme.primary,
+					shape = RoundedCornerShape(32.dp),
+					modifier = Modifier.fillMaxWidth(),
+				) {
+					androidx.compose.foundation.layout.Box {
+						androidx.compose.material3.Surface(
+							color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f),
+							shape = androidx.compose.foundation.shape.CircleShape,
+							modifier = Modifier.align(Alignment.TopEnd).offset(x = 40.dp, y = (-48).dp).size(150.dp),
+						) {}
+						androidx.compose.material3.Surface(
+							color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f),
+							shape = androidx.compose.foundation.shape.CircleShape,
+							modifier = Modifier.align(Alignment.TopEnd).offset(x = (-70).dp, y = 44.dp).size(72.dp),
+						) {}
+						Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+							Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimary)
+							Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f))
+							Text("Read anything. Anywhere.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f))
+						}
+					}
+				}
+			}
 			item {
 				SettingsToggleRow(
 					title = stringResource(R.string.incognito_mode),
@@ -168,6 +205,8 @@ fun SettingsScreen(
 	onBack: () -> Unit,
 	dynamicColor: Boolean,
 	onDynamicColorChange: (Boolean) -> Unit,
+	darkMode: String = "dark",
+	onDarkModeChange: (String) -> Unit = {},
 ) {
 	val settings = LocalComposeAppSettings.current
 	var tick by remember { mutableIntStateOf(0) }
@@ -190,6 +229,40 @@ fun SettingsScreen(
 			verticalArrangement = Arrangement.spacedBy(10.dp),
 		) {
 			item { SectionTitle(stringResource(R.string.appearance)) }
+			item {
+				Card(
+					shape = RoundedCornerShape(24.dp),
+					colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+					modifier = Modifier.fillMaxWidth(),
+				) {
+					Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+						androidx.compose.foundation.layout.FlowRow(
+							modifier = Modifier.fillMaxWidth(),
+							horizontalArrangement = Arrangement.spacedBy(androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween),
+							verticalArrangement = Arrangement.spacedBy(2.dp),
+						) {
+							ToggleButton(
+								checked = darkMode == "dark",
+								onCheckedChange = { onDarkModeChange("dark") },
+								shapes = androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes(),
+								modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+							) { Text("Dark") }
+							ToggleButton(
+								checked = darkMode == "light",
+								onCheckedChange = { onDarkModeChange("light") },
+								shapes = androidx.compose.material3.ButtonGroupDefaults.connectedMiddleButtonShapes(),
+								modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+							) { Text("Light") }
+							ToggleButton(
+								checked = darkMode == "auto",
+								onCheckedChange = { onDarkModeChange("auto") },
+								shapes = androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes(),
+								modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+							) { Text("Auto") }
+						}
+					}
+				}
+			}
 			item {
 				SettingsToggleRow(
 					title = stringResource(R.string.dynamic_color),

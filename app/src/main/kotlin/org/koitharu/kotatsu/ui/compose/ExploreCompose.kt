@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -105,7 +106,7 @@ fun DiscoverScreen(
 
 	Column(Modifier.fillMaxSize()) {
 		Surface(
-			color = MaterialTheme.colorScheme.primaryContainer,
+			color = MaterialTheme.colorScheme.primary,
 			shape = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp),
 			modifier = Modifier.fillMaxWidth(),
 		) {
@@ -116,7 +117,7 @@ fun DiscoverScreen(
 				Text(
 					text = "Discover",
 					style = MaterialTheme.typography.displaySmall,
-					color = MaterialTheme.colorScheme.onPrimaryContainer,
+					color = MaterialTheme.colorScheme.onPrimary,
 					modifier = Modifier.weight(1f),
 				)
 				Surface(
@@ -184,6 +185,55 @@ fun DiscoverScreen(
 				}
 			}
 		}
+		if (heroModels.size > 1) {
+			val carouselState = androidx.compose.material3.carousel.rememberCarouselState { heroModels.size }
+			androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel(
+				state = carouselState,
+				modifier = Modifier.fillMaxWidth().height(250.dp).padding(vertical = 10.dp),
+				contentPadding = PaddingValues(horizontal = 16.dp),
+			) { index ->
+				val item = heroModels[index]
+				Box(
+					modifier = Modifier
+						.fillMaxSize()
+						.clip(RoundedCornerShape(32.dp))
+						.clickable { onOpenManga(item.manga) },
+				) {
+					MangaCover(model = item.coverUrl, contentDescription = item.title, source = item.source, modifier = Modifier.fillMaxSize())
+					Box(
+						Modifier.fillMaxSize().background(
+							Brush.verticalGradient(
+								colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.82f)),
+								startY = 320f,
+							),
+						),
+					)
+					Column(
+						modifier = Modifier.align(Alignment.BottomStart).padding(20.dp),
+						verticalArrangement = Arrangement.spacedBy(8.dp),
+					) {
+						Surface(
+							color = MaterialTheme.colorScheme.tertiaryContainer,
+							contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+							shape = androidx.compose.foundation.shape.CircleShape,
+						) {
+							Text(
+								if (index == 0) "FEATURED" else item.source.getTitle(context).uppercase(),
+								style = MaterialTheme.typography.labelSmall,
+								modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+							)
+						}
+						Text(
+							item.title,
+							style = MaterialTheme.typography.headlineSmall,
+							color = Color.White,
+							maxLines = 2,
+							overflow = TextOverflow.Ellipsis,
+						)
+					}
+				}
+			}
+		}
 		MangaListContent(
 			models = currentModels,
 			listMode = ListMode.GRID,
@@ -209,7 +259,7 @@ fun SourcesScreen(
 	}
 	Column(Modifier.fillMaxSize()) {
 		Surface(
-			color = MaterialTheme.colorScheme.primaryContainer,
+			color = MaterialTheme.colorScheme.primary,
 			shape = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp),
 			modifier = Modifier.fillMaxWidth(),
 		) {
@@ -220,7 +270,7 @@ fun SourcesScreen(
 				Text(
 					text = stringResource(R.string.manga_sources),
 					style = MaterialTheme.typography.displaySmall,
-					color = MaterialTheme.colorScheme.onPrimaryContainer,
+					color = MaterialTheme.colorScheme.onPrimary,
 					modifier = Modifier.weight(1f),
 				)
 				Surface(
@@ -354,8 +404,8 @@ fun SearchResultsScreen(
 
 /** Common top-level list screen backed by any [MangaListViewModel] (history, favourites, updates, local, …). */
 /**
- * Expressive colour-block header: primary-container sheet with 32dp bottom
- * corners, display-size title, and a search pill floating over its edge.
+ * Expressive colour-block header: solid primary sheet with decorative tonal
+ * circles, display-size title, and a search pill floating over its edge.
  */
 @Composable
 fun ExpressiveScreenHeader(
@@ -365,21 +415,39 @@ fun ExpressiveScreenHeader(
 	Column(Modifier.fillMaxWidth()) {
 		Box(Modifier.fillMaxWidth()) {
 			Surface(
-				color = MaterialTheme.colorScheme.primaryContainer,
+				color = MaterialTheme.colorScheme.primary,
 				shape = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp),
 				modifier = Modifier.fillMaxWidth(),
 			) {
-				Text(
-					title,
-					style = MaterialTheme.typography.displaySmall,
-					color = MaterialTheme.colorScheme.onPrimaryContainer,
-					modifier = Modifier.padding(
-						start = 20.dp,
-						end = 20.dp,
-						top = 20.dp,
-						bottom = if (onOpenSearch != null) 80.dp else 20.dp,
-					),
-				)
+				Box {
+					Surface(
+						color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f),
+						shape = androidx.compose.foundation.shape.CircleShape,
+						modifier = Modifier
+							.align(Alignment.TopEnd)
+							.offset(x = 36.dp, y = (-44).dp)
+							.size(150.dp),
+					) {}
+					Surface(
+						color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f),
+						shape = androidx.compose.foundation.shape.CircleShape,
+						modifier = Modifier
+							.align(Alignment.TopEnd)
+							.offset(x = (-56).dp, y = 36.dp)
+							.size(72.dp),
+					) {}
+					Text(
+						title,
+						style = MaterialTheme.typography.displaySmall,
+						color = MaterialTheme.colorScheme.onPrimary,
+						modifier = Modifier.padding(
+							start = 20.dp,
+							end = 20.dp,
+							top = 20.dp,
+							bottom = if (onOpenSearch != null) 82.dp else 22.dp,
+						),
+					)
+				}
 			}
 			if (onOpenSearch != null) {
 				Surface(
