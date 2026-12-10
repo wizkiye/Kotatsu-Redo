@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -405,9 +406,10 @@ fun KotatsuApp(
 }
 
 /**
- * Floating expressive navigation: the real M3 [NavigationBar] (its indicator
- * morphs with the expressive motion scheme in material3 1.5) inside a detached
- * primary-container pill surface — floating like the original Kotatsu bar.
+ * Compact floating expressive navigation pill: wrap-content width, ~64dp tall,
+ * detached primary-container surface. The selected indicator morphs width with
+ * the fast spatial spring (0.6 / 800) while colour takes the effects spring
+ * (1.0 / 1600) — expressive tokens, not the stock 80dp bar in a padded shell.
  */
 @Composable
 private fun FloatingNavBar(
@@ -415,39 +417,67 @@ private fun FloatingNavBar(
 	currentRoute: String?,
 	onSelect: (String) -> Unit,
 ) {
-	androidx.compose.material3.Surface(
-		color = MaterialTheme.colorScheme.primaryContainer,
-		shape = RoundedCornerShape(32.dp),
-		shadowElevation = 3.dp,
-		modifier = Modifier
-			.fillMaxWidth()
-			.padding(horizontal = 16.dp, vertical = 10.dp),
+	Box(
+		modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
+		contentAlignment = androidx.compose.ui.Alignment.Center,
 	) {
-		NavigationBar(
-			containerColor = Color.Transparent,
-			tonalElevation = 0.dp,
+		androidx.compose.material3.Surface(
+			color = MaterialTheme.colorScheme.primaryContainer,
+			shape = CircleShape,
+			shadowElevation = 3.dp,
 		) {
-			destinations.forEach { dest ->
-				val selected = currentRoute == dest.route
-				NavigationBarItem(
-					selected = selected,
-					onClick = { onSelect(dest.route) },
-					icon = { Icon(dest.icon, contentDescription = dest.label) },
-					label = {
+			Row(
+				modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+				horizontalArrangement = Arrangement.spacedBy(4.dp),
+				verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+			) {
+				destinations.forEach { dest ->
+					val selected = currentRoute == dest.route
+					val pillWidth by animateFloatAsState(
+						targetValue = if (selected) 52f else 36f,
+						animationSpec = spring(dampingRatio = 0.6f, stiffness = 800f),
+						label = "navPillWidth",
+					)
+					val pillColor by animateColorAsState(
+						targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+						animationSpec = spring(dampingRatio = 1f, stiffness = 1600f),
+						label = "navPillColor",
+					)
+					val iconTint by animateColorAsState(
+						targetValue = if (selected) {
+							MaterialTheme.colorScheme.onPrimary
+						} else {
+							MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
+						},
+						animationSpec = spring(dampingRatio = 1f, stiffness = 1600f),
+						label = "navIconTint",
+					)
+					Column(
+						modifier = Modifier
+							.width(60.dp)
+							.clickable { onSelect(dest.route) }
+							.padding(vertical = 2.dp),
+						horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+						verticalArrangement = Arrangement.spacedBy(2.dp),
+					) {
+						Box(
+							modifier = Modifier
+								.size(width = pillWidth.dp, height = 30.dp)
+								.clip(CircleShape)
+								.background(pillColor),
+							contentAlignment = androidx.compose.ui.Alignment.Center,
+						) {
+							Icon(dest.icon, contentDescription = dest.label, tint = iconTint, modifier = Modifier.size(20.dp))
+						}
 						Text(
-							dest.label,
+							text = dest.label,
+							style = MaterialTheme.typography.labelSmall,
 							fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+							color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = if (selected) 1f else 0.78f),
 							maxLines = 1,
 						)
-					},
-					colors = NavigationBarItemDefaults.colors(
-						selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-						selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
-						indicatorColor = MaterialTheme.colorScheme.primary,
-						unselectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
-						unselectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
-					),
-				)
+					}
+				}
 			}
 		}
 	}
