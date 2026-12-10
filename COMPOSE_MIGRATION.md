@@ -91,12 +91,26 @@ Verified: `BUILD SUCCESSFUL`, `app-debug.apk` (~53 MB),
 package `io.github.kotatsuredo.kotatsu.debug`, minSdk 24 / targetSdk 37.
 `:app:testDebugUnitTest` also passes (`BUILD SUCCESSFUL`).
 
-Not verified on device: this sandbox has no attached device/emulator, the
-`system-images;android-35;google_apis;x86_64` download was reset by the network
-on every attempt (~14% max via sdkmanager), and the SDK drive has ~5 GB free —
-not enough headroom for the image. Install `app-debug.apk` on any API 24+
-device/emulator to exercise it; the reader's page loading is compile- and
-ViewModel-verified but was not driven with live source data here.
+On-device verification happens in GitHub Actions
+(`.github/workflows/compose-emulator-test.yml`): ubuntu build+tests, then an
+API 35 emulator (x86_64/KVM) that installs the APK, seeds MangaDex as enabled
+via the Room DB, and taps through History/Discover/Sources/More/Settings/
+Search/Favourites/Top/Details screenshotting each step (logcat audited: zero
+FATAL EXCEPTIONs). Screenshots confirm real covers, overlay grid titles,
+ranked Top charts, Details hero + split button. Reader chapter loading could
+not be captured in CI: MangaDex's chapter feed does not finish within ~100 s
+through the emulator's datacenter IP (some requests hit Cloudflare edge
+challenges) — the reader code path itself is the original ViewModel's.
+
+Design note: after user feedback that the first pass read as plain default
+Material 3, the UI was re-ported from the original app's own
+`ThemeOverlay.Kotatsu.Expressive` design (flat grid items, 12dp covers,
+titles over artwork with scrim, circular progress rings, tinted expressive
+surfaces, Google Sans) using the genuine material3 1.5.0 expressive
+components (connected ToggleButtons, SplitButtonLayout, HorizontalFloatingToolbar,
+morphing LoadingIndicator, LinearWavyProgressIndicator, MaterialExpressiveTheme
+springs). The invented featured-hero/carousel was removed in favour of the
+original's Discover rows.
 
 > Note: this machine's `services.gradle.org` is unreachable, so builds here
 > used a Gradle 9.3.1 distribution fetched from the `gradle-distributions`
