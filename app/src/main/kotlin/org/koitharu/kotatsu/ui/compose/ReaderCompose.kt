@@ -296,8 +296,8 @@ private fun ReaderBottomChrome(
 			Surface(
 				color = Color.Black.copy(alpha = 0.55f),
 				contentColor = Color.White,
-				shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-				modifier = Modifier.fillMaxWidth(),
+				shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+				modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
 			) {
 				Row(
 					modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),

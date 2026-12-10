@@ -1,5 +1,7 @@
 package org.koitharu.kotatsu.ui.compose
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,12 +33,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -104,50 +110,107 @@ fun DetailsScreen(
 			verticalArrangement = Arrangement.spacedBy(14.dp),
 		) {
 			item {
-				Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+				Box(
+					modifier = Modifier
+						.fillMaxWidth()
+						.height(330.dp)
+						.clip(RoundedCornerShape(32.dp)),
+				) {
 					MangaCover(
 						model = details?.coverUrl ?: current.coverUrl,
-						contentDescription = current.title,
-						modifier = Modifier.width(118.dp).height(164.dp).clip(RoundedCornerShape(28.dp)),
+						contentDescription = null,
+						modifier = Modifier.fillMaxSize(),
 					)
-					Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-						Text(current.title, style = MaterialTheme.typography.headlineSmall)
-						val authors = current.authors.joinToString()
-						if (authors.isNotBlank()) {
-							Text(authors, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-						}
-						Text(
-							text = current.source.getTitle(context),
-							style = MaterialTheme.typography.labelLarge,
-							color = MaterialTheme.colorScheme.primary,
+					Box(
+						Modifier.fillMaxSize().background(
+							Brush.verticalGradient(
+								colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)),
+								startY = 360f,
+							),
+						),
+					)
+					Row(
+						modifier = Modifier.align(Alignment.BottomStart).padding(18.dp),
+						horizontalArrangement = Arrangement.spacedBy(14.dp),
+						verticalAlignment = Alignment.Bottom,
+					) {
+						MangaCover(
+							model = details?.coverUrl ?: current.coverUrl,
+							contentDescription = current.title,
+							modifier = Modifier
+								.size(width = 86.dp, height = 118.dp)
+								.clip(RoundedCornerShape(16.dp))
+								.border(2.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(16.dp)),
 						)
-						if (current.rating > 0f) {
+						Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
 							Text(
-								text = "★ " + String.format("%.2f", current.rating),
-								style = MaterialTheme.typography.labelLarge,
-								color = MaterialTheme.colorScheme.tertiary,
+								current.title,
+								style = MaterialTheme.typography.headlineMedium,
+								color = Color.White,
+								maxLines = 3,
+								overflow = TextOverflow.Ellipsis,
 							)
+							val authors = current.authors.joinToString()
+							if (authors.isNotBlank()) {
+								Text(authors, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
+							}
 						}
 					}
 				}
 			}
 			item {
-				// Hero action row: one primary Read action, one tonal download.
 				Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
 					Button(
 						onClick = { onOpenReader(current.id, 0L) },
-						shape = RoundedCornerShape(20.dp),
-						modifier = Modifier.weight(1f),
+						shape = androidx.compose.foundation.shape.CircleShape,
+						modifier = Modifier.weight(1f).height(56.dp),
 					) {
 						Icon(Icons.Filled.PlayArrow, contentDescription = null)
-						Text(stringResource(R.string.read), modifier = Modifier.padding(start = 8.dp))
+						Text(stringResource(R.string.read), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
 					}
 					FilledTonalButton(
 						onClick = { viewModel.download(null, allowMeteredNetwork = true) },
-						shape = RoundedCornerShape(20.dp),
+						shape = androidx.compose.foundation.shape.CircleShape,
+						modifier = Modifier.size(56.dp),
+						contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
 					) {
-						Icon(Icons.Filled.Download, contentDescription = null)
-						Text(stringResource(R.string.download), modifier = Modifier.padding(start = 8.dp))
+						Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.download))
+					}
+				}
+			}
+			item {
+				Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+					Surface(
+						color = MaterialTheme.colorScheme.primaryContainer,
+						contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+						shape = androidx.compose.foundation.shape.CircleShape,
+					) {
+						Text(current.source.getTitle(context), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+					}
+					current.state?.let { state ->
+						Surface(
+							color = MaterialTheme.colorScheme.tertiaryContainer,
+							contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+							shape = androidx.compose.foundation.shape.CircleShape,
+						) {
+							Text(stringResource(state.titleResId), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+						}
+					}
+					if (current.rating > 0f) {
+						Surface(
+							color = MaterialTheme.colorScheme.secondaryContainer,
+							contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+							shape = androidx.compose.foundation.shape.CircleShape,
+						) {
+							Text("★ " + String.format("%.2f", current.rating), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+						}
+					}
+					Surface(
+						color = MaterialTheme.colorScheme.surfaceContainerHigh,
+						contentColor = MaterialTheme.colorScheme.onSurface,
+						shape = androidx.compose.foundation.shape.CircleShape,
+					) {
+						Text("${chapters.size} " + stringResource(R.string.chapters), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
 					}
 				}
 			}
@@ -164,7 +227,18 @@ fun DetailsScreen(
 			val description = details?.description?.toString()
 			if (!description.isNullOrBlank()) {
 				item {
-					Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+					Surface(
+						color = MaterialTheme.colorScheme.surfaceContainerLow,
+						shape = RoundedCornerShape(28.dp),
+						modifier = Modifier.fillMaxWidth(),
+					) {
+						Text(
+							description,
+							style = MaterialTheme.typography.bodyMedium,
+							color = MaterialTheme.colorScheme.onSurfaceVariant,
+							modifier = Modifier.padding(18.dp),
+						)
+					}
 				}
 			}
 			if (branches.size > 1) {
@@ -228,10 +302,10 @@ private fun ChapterRow(item: ChapterListItem, onClick: () -> Unit) {
 	val resources = LocalContext.current.resources
 	Card(
 		onClick = onClick,
-		shape = RoundedCornerShape(20.dp),
+		shape = RoundedCornerShape(24.dp),
 		colors = CardDefaults.cardColors(
 			containerColor = if (item.isCurrent) {
-				MaterialTheme.colorScheme.secondaryContainer
+				MaterialTheme.colorScheme.primaryContainer
 			} else {
 				MaterialTheme.colorScheme.surfaceContainerLow
 			},

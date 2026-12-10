@@ -250,54 +250,83 @@ private fun MangaListModelItem(
 
 @Composable
 fun MangaGridCard(model: MangaGridModel, onClick: () -> Unit) {
-	Column(
-		modifier = Modifier.clickable(onClick = onClick),
-		verticalArrangement = Arrangement.spacedBy(6.dp),
+	val context = LocalContext.current
+	Card(
+		onClick = onClick,
+		shape = RoundedCornerShape(24.dp),
+		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+		elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+		modifier = Modifier.fillMaxWidth(),
 	) {
-		Box {
-			MangaCover(
-				model = model.coverUrl,
-				contentDescription = model.title,
-				modifier = Modifier
-					.fillMaxWidth()
-					.aspectRatio(3f / 4f)
-					.clip(RoundedCornerShape(20.dp)),
-			)
-			if (model.counter > 0) {
-				Surface(
-					color = MaterialTheme.colorScheme.primaryContainer,
-					contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-					shape = RoundedCornerShape(12.dp),
-					modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
-				) {
-					Text(
-						text = model.counter.toString(),
-						style = MaterialTheme.typography.labelMedium,
-						modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-					)
+		Column(
+			modifier = Modifier.padding(8.dp),
+			verticalArrangement = Arrangement.spacedBy(8.dp),
+		) {
+			Box {
+				MangaCover(
+					model = model.coverUrl,
+					contentDescription = model.title,
+					modifier = Modifier
+						.fillMaxWidth()
+						.aspectRatio(3f / 4f)
+						.clip(RoundedCornerShape(16.dp)),
+				)
+				if (model.counter > 0) {
+					Surface(
+						color = MaterialTheme.colorScheme.tertiaryContainer,
+						contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+						shape = androidx.compose.foundation.shape.CircleShape,
+						modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
+					) {
+						Text(
+							text = model.counter.toString(),
+							style = MaterialTheme.typography.labelMedium,
+							modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+						)
+					}
+				}
+				if (model.isFavorite || model.isSaved) {
+					Surface(
+						color = MaterialTheme.colorScheme.primaryContainer,
+						contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+						shape = androidx.compose.foundation.shape.CircleShape,
+						modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(32.dp),
+					) {
+						Box(contentAlignment = Alignment.Center) {
+							Icon(
+								imageVector = if (model.isFavorite) Icons.Filled.Favorite else Icons.Filled.GetApp,
+								contentDescription = null,
+								modifier = Modifier.size(18.dp),
+							)
+						}
+					}
 				}
 			}
-			if (model.isFavorite || model.isSaved) {
-				Icon(
-					imageVector = if (model.isFavorite) Icons.Filled.Favorite else Icons.Filled.GetApp,
-					contentDescription = null,
-					tint = MaterialTheme.colorScheme.primary,
-					modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(20.dp),
+			Column(
+				modifier = Modifier.padding(horizontal = 6.dp),
+				verticalArrangement = Arrangement.spacedBy(2.dp),
+			) {
+				Text(
+					text = model.title,
+					style = MaterialTheme.typography.titleSmall,
+					maxLines = 2,
+					overflow = TextOverflow.Ellipsis,
+				)
+				Text(
+					text = model.source.getTitle(context),
+					style = MaterialTheme.typography.labelMedium,
+					color = MaterialTheme.colorScheme.primary,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
 				)
 			}
-		}
-		Text(
-			text = model.title,
-			style = MaterialTheme.typography.titleSmall,
-			maxLines = 2,
-			overflow = TextOverflow.Ellipsis,
-		)
-		val progress = model.progress
-		if (progress != null && progress.isValid()) {
-			LinearProgressIndicator(
-				progress = { progress.percent.coerceIn(0f, 1f) },
-				modifier = Modifier.fillMaxWidth().heightIn(min = 3.dp),
-			)
+			val progress = model.progress
+			if (progress != null && progress.isValid()) {
+				androidx.compose.material3.LinearWavyProgressIndicator(
+					progress = { progress.percent.coerceIn(0f, 1f) },
+					modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+				)
+			}
 		}
 	}
 }
@@ -306,24 +335,25 @@ fun MangaGridCard(model: MangaGridModel, onClick: () -> Unit) {
 fun MangaRow(model: MangaListModel, subtitle: String?, onClick: () -> Unit) {
 	val context = LocalContext.current
 	val detailed = model as? MangaDetailedListModel
+	val isFavorite = detailed?.isFavorite ?: (model as? MangaGridModel)?.isFavorite ?: false
 	Card(
 		onClick = onClick,
-		shape = RoundedCornerShape(20.dp),
+		shape = RoundedCornerShape(24.dp),
 		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
 		modifier = Modifier.fillMaxWidth(),
 	) {
 		Row(
-			modifier = Modifier.padding(10.dp),
-			horizontalArrangement = Arrangement.spacedBy(12.dp),
+			modifier = Modifier.padding(12.dp),
+			horizontalArrangement = Arrangement.spacedBy(14.dp),
 			verticalAlignment = Alignment.CenterVertically,
 		) {
 			MangaCover(
 				model = model.coverUrl,
 				contentDescription = model.title,
-				modifier = Modifier.size(width = 56.dp, height = 76.dp)
+				modifier = Modifier.size(width = 62.dp, height = 84.dp)
 					.clip(RoundedCornerShape(12.dp)),
 			)
-			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
 				Text(
 					text = model.title,
 					style = MaterialTheme.typography.titleMedium,
@@ -340,25 +370,51 @@ fun MangaRow(model: MangaListModel, subtitle: String?, onClick: () -> Unit) {
 						overflow = TextOverflow.Ellipsis,
 					)
 				}
-				Text(
-					text = model.source.getTitle(context),
-					style = MaterialTheme.typography.labelMedium,
-					color = MaterialTheme.colorScheme.onSurfaceVariant,
-				)
+				Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+					Surface(
+						color = MaterialTheme.colorScheme.secondaryContainer,
+						contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+						shape = androidx.compose.foundation.shape.CircleShape,
+					) {
+						Text(
+							text = model.source.getTitle(context),
+							style = MaterialTheme.typography.labelSmall,
+							modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+						)
+					}
+					if (model.counter > 0) {
+						Surface(
+							color = MaterialTheme.colorScheme.tertiaryContainer,
+							contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+							shape = androidx.compose.foundation.shape.CircleShape,
+						) {
+							Text(
+								text = model.counter.toString(),
+								style = MaterialTheme.typography.labelSmall,
+								modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+							)
+						}
+					}
+				}
 				val progress = detailed?.progress ?: (model as? MangaGridModel)?.progress
 				if (progress != null && progress.isValid()) {
-					LinearProgressIndicator(
+					androidx.compose.material3.LinearWavyProgressIndicator(
 						progress = { progress.percent.coerceIn(0f, 1f) },
 						modifier = Modifier.fillMaxWidth(),
 					)
 				}
 			}
-			if (detailed?.isFavorite == true) {
-				Icon(Icons.Filled.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-			} else if ((model as? MangaGridModel)?.isFavorite == true) {
-				Icon(Icons.Filled.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-			} else if (detailed?.isFavorite == false) {
-				Icon(Icons.Filled.FavoriteBorder, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+			if (isFavorite) {
+				Surface(
+					color = MaterialTheme.colorScheme.primaryContainer,
+					contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+					shape = androidx.compose.foundation.shape.CircleShape,
+					modifier = Modifier.size(38.dp),
+				) {
+					Box(contentAlignment = Alignment.Center) {
+						Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(20.dp))
+					}
+				}
 			}
 		}
 	}
@@ -369,7 +425,7 @@ fun SourceRow(item: MangaSourceItem, onClick: () -> Unit) {
 	val context = LocalContext.current
 	Card(
 		onClick = onClick,
-		shape = RoundedCornerShape(20.dp),
+		shape = RoundedCornerShape(24.dp),
 		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
 		modifier = Modifier.fillMaxWidth(),
 	) {
@@ -412,30 +468,66 @@ private fun ListHeaderRow(header: ListHeader) {
 	val context = LocalContext.current
 	val text = header.getText(context)?.toString().orEmpty()
 	if (text.isBlank()) return
-	Text(
-		text = text,
-		style = MaterialTheme.typography.titleLarge,
-		modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
-	)
+	Row(
+		modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp),
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(10.dp),
+	) {
+		Surface(
+			color = MaterialTheme.colorScheme.primary,
+			shape = RoundedCornerShape(4.dp),
+			modifier = Modifier.size(width = 5.dp, height = 26.dp),
+		) {}
+		Text(text, style = MaterialTheme.typography.titleLarge)
+		header.badge?.let { badge ->
+			Surface(
+				color = MaterialTheme.colorScheme.tertiaryContainer,
+				contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+				shape = androidx.compose.foundation.shape.CircleShape,
+			) {
+				Text(badge, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp))
+			}
+		}
+	}
 }
 
 @Composable
 private fun EmptyStateBox(state: EmptyState) {
-	Column(
-		modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp, horizontal = 24.dp),
-		horizontalAlignment = Alignment.CenterHorizontally,
-		verticalArrangement = Arrangement.spacedBy(10.dp),
+	Surface(
+		color = MaterialTheme.colorScheme.surfaceContainerHigh,
+		shape = RoundedCornerShape(32.dp),
+		modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
 	) {
-		ResIcon(state.icon, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
-		if (state.textPrimary != 0) {
-			Text(stringResource(state.textPrimary), style = MaterialTheme.typography.headlineSmall)
-		}
-		if (state.textSecondary != 0) {
-			Text(
-				stringResource(state.textSecondary),
-				style = MaterialTheme.typography.bodyMedium,
-				color = MaterialTheme.colorScheme.onSurfaceVariant,
-			)
+		Column(
+			modifier = Modifier.padding(horizontal = 28.dp, vertical = 36.dp),
+			horizontalAlignment = Alignment.CenterHorizontally,
+			verticalArrangement = Arrangement.spacedBy(12.dp),
+		) {
+			Surface(
+				color = MaterialTheme.colorScheme.primaryContainer,
+				contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+				shape = androidx.compose.foundation.shape.CircleShape,
+				modifier = Modifier.size(80.dp),
+			) {
+				Box(contentAlignment = Alignment.Center) {
+					ResIcon(state.icon, Modifier.size(40.dp))
+				}
+			}
+			if (state.textPrimary != 0) {
+				Text(
+					stringResource(state.textPrimary),
+					style = MaterialTheme.typography.headlineSmall,
+					textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+				)
+			}
+			if (state.textSecondary != 0) {
+				Text(
+					stringResource(state.textSecondary),
+					style = MaterialTheme.typography.bodyMedium,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+					textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+				)
+			}
 		}
 	}
 }
@@ -484,7 +576,16 @@ private fun QuickFilterRow(filter: QuickFilter, onClick: (ChipsView.ChipModel) -
 			FilterChip(
 				selected = chip.isChecked,
 				onClick = { onClick(chip) },
-				label = { Text(label) },
+				label = {
+					Text(
+						label,
+						fontWeight = if (chip.isChecked) {
+							androidx.compose.ui.text.font.FontWeight.Bold
+						} else {
+							androidx.compose.ui.text.font.FontWeight.Normal
+						},
+					)
+				},
 			)
 		}
 	}

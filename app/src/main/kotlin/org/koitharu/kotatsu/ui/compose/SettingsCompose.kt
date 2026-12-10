@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -54,7 +55,8 @@ private const val COMPOSE_PREFS = "kotatsu_compose_ui"
 private const val KEY_DYNAMIC_COLOR = "dynamic_color"
 
 fun Context.isComposeDynamicColorEnabled(): Boolean =
-	getSharedPreferences(COMPOSE_PREFS, Context.MODE_PRIVATE).getBoolean(KEY_DYNAMIC_COLOR, true)
+	// Default OFF: the Kotatsu seed scheme is the expressive identity; dynamic is an opt-in.
+	getSharedPreferences(COMPOSE_PREFS, Context.MODE_PRIVATE).getBoolean(KEY_DYNAMIC_COLOR, false)
 
 fun Context.setComposeDynamicColorEnabled(enabled: Boolean) {
 	getSharedPreferences(COMPOSE_PREFS, Context.MODE_PRIVATE).edit()
@@ -194,7 +196,7 @@ fun SettingsScreen(
 			item { SectionTitle(stringResource(R.string.list_view)) }
 			item {
 				Card(
-					shape = RoundedCornerShape(20.dp),
+					shape = RoundedCornerShape(24.dp),
 					colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
 					modifier = Modifier.fillMaxWidth(),
 				) {
@@ -313,13 +315,24 @@ fun BookmarksScreen(
 
 @Composable
 private fun SectionTitle(text: String) {
-	Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+	Row(
+		modifier = Modifier.padding(top = 14.dp, bottom = 4.dp),
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(10.dp),
+	) {
+		androidx.compose.material3.Surface(
+			color = MaterialTheme.colorScheme.primary,
+			shape = RoundedCornerShape(4.dp),
+			modifier = Modifier.size(width = 5.dp, height = 24.dp),
+		) {}
+		Text(text, style = MaterialTheme.typography.titleLarge)
+	}
 }
 
 @Composable
 fun SettingsToggleRow(title: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
 	Card(
-		shape = RoundedCornerShape(20.dp),
+		shape = RoundedCornerShape(24.dp),
 		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
 		modifier = Modifier.fillMaxWidth(),
 	) {
@@ -338,7 +351,7 @@ fun SettingsToggleRow(title: String, checked: Boolean, onCheckedChange: (Boolean
 fun SettingsNavRow(title: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
 	Card(
 		onClick = onClick,
-		shape = RoundedCornerShape(20.dp),
+		shape = RoundedCornerShape(24.dp),
 		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
 		modifier = Modifier.fillMaxWidth(),
 	) {

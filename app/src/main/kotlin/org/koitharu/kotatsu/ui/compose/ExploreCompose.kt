@@ -1,12 +1,15 @@
 package org.koitharu.kotatsu.ui.compose
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
@@ -36,8 +40,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.discover.domain.DiscoverWindow
 import org.koitharu.kotatsu.discover.ui.DiscoverTab
@@ -75,66 +83,151 @@ fun DiscoverScreen(
 	val filter by viewModel.filter.collectAsStateWithLifecycle()
 	val forYou by viewModel.forYouContent.collectAsStateWithLifecycle()
 	val top by viewModel.topContent.collectAsStateWithLifecycle()
+	val context = LocalContext.current
+	val currentModels = if (tab == DiscoverTab.TOP) top else forYou
+	val hero: MangaListModel? = currentModels.filterIsInstance<MangaListModel>().firstOrNull()
+		?: currentModels.filterIsInstance<org.koitharu.kotatsu.discover.ui.DiscoverRowItem>()
+			.firstOrNull()?.items?.filterIsInstance<MangaListModel>()?.firstOrNull()
 
-	Scaffold(
-		topBar = {
-			TopAppBar(
-				title = { Text("Discover") },
-				actions = {
-					IconButton(onClick = onOpenSearch) {
-						Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
-					}
-				},
+	Column(Modifier.fillMaxSize()) {
+		Row(
+			modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 10.dp),
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			Text(
+				text = "Discover",
+				style = MaterialTheme.typography.headlineLarge,
+				modifier = Modifier.weight(1f),
 			)
-		},
-	) { padding ->
-		Column(Modifier.fillMaxSize().padding(padding)) {
-			SingleChoiceSegmentedButtonRow(
-				modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+			Surface(
+				color = MaterialTheme.colorScheme.primaryContainer,
+				contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+				shape = androidx.compose.foundation.shape.CircleShape,
+				modifier = Modifier.size(48.dp).clickable { onOpenSearch() },
 			) {
-				DiscoverTab.entries.forEachIndexed { index, t ->
-					SegmentedButton(
-						shape = SegmentedButtonDefaults.itemShape(index = index, count = DiscoverTab.entries.size),
-						selected = tab == t,
-						onClick = { viewModel.setTab(t) },
-						icon = {},
-					) { Text(stringResource(t.titleRes)) }
+				Box(contentAlignment = Alignment.Center) {
+					Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
 				}
 			}
-			if (tab == DiscoverTab.TOP) {
-				LazyRow(
-					contentPadding = PaddingValues(horizontal = 16.dp),
-					horizontalArrangement = Arrangement.spacedBy(8.dp),
-					modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-				) {
-					items(DiscoverWindow.entries) { w ->
-						FilterChip(
-							selected = window == w,
-							onClick = { viewModel.setWindow(w) },
-							label = { Text(stringResource(w.titleRes)) },
-						)
-					}
+		}
+		SingleChoiceSegmentedButtonRow(
+			modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+		) {
+			DiscoverTab.entries.forEachIndexed { index, t ->
+				SegmentedButton(
+					shape = SegmentedButtonDefaults.itemShape(index = index, count = DiscoverTab.entries.size),
+					selected = tab == t,
+					onClick = { viewModel.setTab(t) },
+					colors = SegmentedButtonDefaults.colors(
+						activeContainerColor = MaterialTheme.colorScheme.primary,
+						activeContentColor = MaterialTheme.colorScheme.onPrimary,
+						inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+						inactiveContentColor = MaterialTheme.colorScheme.onSurface,
+					),
+					icon = {},
+				) { Text(stringResource(t.titleRes)) }
+			}
+		}
+		if (tab == DiscoverTab.TOP) {
+			LazyRow(
+				contentPadding = PaddingValues(horizontal = 16.dp),
+				horizontalArrangement = Arrangement.spacedBy(8.dp),
+				modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp),
+			) {
+				items(DiscoverWindow.entries) { w ->
+					FilterChip(
+						selected = window == w,
+						onClick = { viewModel.setWindow(w) },
+						label = { Text(stringResource(w.titleRes)) },
+					)
 				}
 			}
-			if (chips.genres.isNotEmpty()) {
-				LazyRow(
-					contentPadding = PaddingValues(horizontal = 16.dp),
-					horizontalArrangement = Arrangement.spacedBy(8.dp),
-					modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-				) {
-					items(chips.genres) { genre ->
-						FilterChip(
-							selected = filter.genre == genre,
-							onClick = { viewModel.toggleGenre(genre) },
-							label = { Text(genre) },
-						)
-					}
+		}
+		if (chips.genres.isNotEmpty()) {
+			LazyRow(
+				contentPadding = PaddingValues(horizontal = 16.dp),
+				horizontalArrangement = Arrangement.spacedBy(8.dp),
+				modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp),
+			) {
+				items(chips.genres) { genre ->
+					FilterChip(
+						selected = filter.genre == genre,
+						onClick = { viewModel.toggleGenre(genre) },
+						label = { Text(genre) },
+					)
 				}
 			}
-			MangaListContent(
-				models = if (tab == DiscoverTab.TOP) top else forYou,
-				listMode = ListMode.GRID,
-				onMangaClick = onOpenManga,
+		}
+		if (hero != null) {
+			FeaturedMangaCard(
+				model = hero,
+				sourceLabel = hero.source.getTitle(context),
+				onClick = { onOpenManga(hero.manga) },
+				modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+			)
+		}
+		MangaListContent(
+			models = currentModels,
+			listMode = ListMode.GRID,
+			onMangaClick = onOpenManga,
+		)
+	}
+}
+
+/** Hero moment #1: full-bleed featured cover with scrim, tertiary badge, emphasized title. */
+@Composable
+private fun FeaturedMangaCard(
+	model: MangaListModel,
+	sourceLabel: String,
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+) {
+	Box(
+		modifier = modifier
+			.fillMaxWidth()
+			.height(216.dp)
+			.clip(RoundedCornerShape(32.dp))
+			.clickable { onClick() },
+	) {
+		MangaCover(
+			model = model.coverUrl,
+			contentDescription = model.title,
+			modifier = Modifier.fillMaxSize(),
+		)
+		Box(
+			Modifier.fillMaxSize().background(
+				Brush.verticalGradient(
+					colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.82f)),
+					startY = 260f,
+				),
+			),
+		)
+		Column(
+			modifier = Modifier.align(Alignment.BottomStart).padding(20.dp),
+			verticalArrangement = Arrangement.spacedBy(8.dp),
+		) {
+			Surface(
+				color = MaterialTheme.colorScheme.tertiaryContainer,
+				contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+				shape = androidx.compose.foundation.shape.CircleShape,
+			) {
+				Text(
+					"FEATURED",
+					style = MaterialTheme.typography.labelSmall,
+					modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+				)
+			}
+			Text(
+				model.title,
+				style = MaterialTheme.typography.headlineSmall,
+				color = Color.White,
+				maxLines = 2,
+				overflow = TextOverflow.Ellipsis,
+			)
+			Text(
+				if (model.counter > 0) "$sourceLabel · ${model.counter}" else sourceLabel,
+				style = MaterialTheme.typography.bodyMedium,
+				color = Color.White.copy(alpha = 0.85f),
 			)
 		}
 	}
@@ -155,22 +248,31 @@ fun SourcesScreen(
 			})
 		}
 	}
-	Scaffold(
-		topBar = {
-			TopAppBar(
-				title = { Text(stringResource(R.string.manga_sources)) },
-				actions = {
-					IconButton(onClick = { viewModel.openRandom() }) {
-						Icon(Icons.Filled.Shuffle, contentDescription = stringResource(R.string.random_manga))
-					}
-				},
+	Column(Modifier.fillMaxSize()) {
+		Row(
+			modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 10.dp),
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			Text(
+				text = stringResource(R.string.manga_sources),
+				style = MaterialTheme.typography.headlineLarge,
+				modifier = Modifier.weight(1f),
 			)
-		},
-	) { padding ->
+			Surface(
+				color = MaterialTheme.colorScheme.tertiaryContainer,
+				contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+				shape = androidx.compose.foundation.shape.CircleShape,
+				modifier = Modifier.size(48.dp).clickable { viewModel.openRandom() },
+			) {
+				Box(contentAlignment = Alignment.Center) {
+					Icon(Icons.Filled.Shuffle, contentDescription = stringResource(R.string.random_manga))
+				}
+			}
+		}
 		MangaListContent(
 			models = models,
 			listMode = ListMode.LIST,
-			modifier = Modifier.padding(padding),
+			modifier = Modifier.fillMaxSize(),
 			onMangaClick = onOpenManga,
 			onSourceClick = onOpenSource,
 			onRandomClick = { viewModel.openRandom() },
@@ -284,6 +386,41 @@ fun SearchResultsScreen(
 }
 
 /** Common top-level list screen backed by any [MangaListViewModel] (history, favourites, updates, local, …). */
+/** Expressive in-content header: big emphasized title + full-width search pill. */
+@Composable
+fun ExpressiveScreenHeader(
+	title: String,
+	onOpenSearch: (() -> Unit)? = null,
+) {
+	Column(
+		modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 10.dp),
+		verticalArrangement = Arrangement.spacedBy(14.dp),
+	) {
+		Text(title, style = MaterialTheme.typography.headlineLarge)
+		if (onOpenSearch != null) {
+			Surface(
+				color = MaterialTheme.colorScheme.surfaceContainerHigh,
+				shape = androidx.compose.foundation.shape.CircleShape,
+				modifier = Modifier.fillMaxWidth().clickable { onOpenSearch() },
+			) {
+				Row(
+					modifier = Modifier.padding(horizontal = 18.dp, vertical = 15.dp),
+					horizontalArrangement = Arrangement.spacedBy(12.dp),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					Icon(Icons.Filled.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+					Text(
+						stringResource(R.string.search_manga),
+						style = MaterialTheme.typography.bodyLarge,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+				}
+			}
+		}
+	}
+}
+
+/** Common top-level list screen backed by any [MangaListViewModel] (history, favourites, updates, local, …). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ViewModelListScreen(
@@ -291,17 +428,15 @@ fun ViewModelListScreen(
 	viewModel: MangaListViewModel,
 	onOpenManga: (Long) -> Unit,
 	modifier: Modifier = Modifier,
+	onOpenSearch: (() -> Unit)? = null,
 ) {
 	val models by viewModel.content.collectAsStateWithLifecycle()
 	val mode by viewModel.listMode.collectAsStateWithLifecycle()
-	Scaffold(
-		topBar = { TopAppBar(title = { Text(title) }) },
-		modifier = modifier,
-	) { padding ->
+	Column(modifier.fillMaxSize()) {
+		ExpressiveScreenHeader(title = title, onOpenSearch = onOpenSearch)
 		MangaListContent(
 			models = models,
 			listMode = mode,
-			modifier = Modifier.padding(padding),
 			onRefresh = { viewModel.onRefresh() },
 			onRetry = { viewModel.onRetry() },
 			onMangaClick = { onOpenManga(it.id) },

@@ -2,10 +2,26 @@ package org.koitharu.kotatsu.ui.compose
 
 import android.app.Activity
 import android.net.Uri
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Favorite
@@ -30,6 +46,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -88,7 +106,7 @@ private fun topDestinations(): List<TopDestination> = listOf(
 	TopDestination(Routes.HISTORY, stringResource(R.string.history), Icons.Filled.History),
 	TopDestination(Routes.FAVOURITES, stringResource(R.string.favourites), Icons.Filled.Favorite),
 	TopDestination(Routes.DISCOVER, "Discover", Icons.Filled.Explore),
-	TopDestination(Routes.SOURCES, stringResource(R.string.manga_sources), Icons.Filled.LibraryBooks),
+	TopDestination(Routes.SOURCES, "Sources", Icons.Filled.LibraryBooks),
 	TopDestination(Routes.MORE, stringResource(R.string.more), Icons.Filled.MoreHoriz),
 )
 
@@ -151,6 +169,24 @@ fun KotatsuApp(
 			navController = navController,
 			startDestination = Routes.HISTORY,
 			modifier = Modifier.fillMaxSize(),
+			// Expressive springs (tokens.md): spatial default 0.8/380 for slides,
+			// effects default 1.0/1600 (no overshoot) for fades.
+			enterTransition = {
+				fadeIn(spring(dampingRatio = 1f, stiffness = 1600f)) +
+					slideInHorizontally(spring(dampingRatio = 0.8f, stiffness = 380f)) { it / 3 }
+			},
+			exitTransition = {
+				fadeOut(spring(dampingRatio = 1f, stiffness = 1600f)) +
+					slideOutHorizontally(spring(dampingRatio = 0.8f, stiffness = 380f)) { -it / 3 }
+			},
+			popEnterTransition = {
+				fadeIn(spring(dampingRatio = 1f, stiffness = 1600f)) +
+					slideInHorizontally(spring(dampingRatio = 0.8f, stiffness = 380f)) { -it / 3 }
+			},
+			popExitTransition = {
+				fadeOut(spring(dampingRatio = 1f, stiffness = 1600f)) +
+					slideOutHorizontally(spring(dampingRatio = 0.8f, stiffness = 380f)) { it / 3 }
+			},
 		) {
 			composable(Routes.HISTORY) {
 				val vm: HistoryListViewModel = hiltViewModel()
@@ -158,6 +194,7 @@ fun KotatsuApp(
 					title = stringResource(R.string.history),
 					viewModel = vm,
 					onOpenManga = { navController.navigate(Routes.details(it)) },
+					onOpenSearch = { navController.navigate(Routes.SEARCH_HUB) },
 				)
 			}
 			composable(Routes.FAVOURITES) {
@@ -166,6 +203,7 @@ fun KotatsuApp(
 					title = stringResource(R.string.favourites),
 					viewModel = vm,
 					onOpenManga = { navController.navigate(Routes.details(it)) },
+					onOpenSearch = { navController.navigate(Routes.SEARCH_HUB) },
 				)
 			}
 			composable(Routes.DISCOVER) {
@@ -189,6 +227,7 @@ fun KotatsuApp(
 					title = stringResource(R.string.updates),
 					viewModel = vm,
 					onOpenManga = { navController.navigate(Routes.details(it)) },
+					onOpenSearch = { navController.navigate(Routes.SEARCH_HUB) },
 				)
 			}
 			composable(Routes.LOCAL) {
@@ -197,6 +236,7 @@ fun KotatsuApp(
 					title = stringResource(R.string.local_manga),
 					viewModel = vm,
 					onOpenManga = { navController.navigate(Routes.details(it)) },
+					onOpenSearch = { navController.navigate(Routes.SEARCH_HUB) },
 				)
 			}
 			composable(Routes.SUGGESTIONS) {
@@ -205,6 +245,7 @@ fun KotatsuApp(
 					title = stringResource(R.string.suggestions),
 					viewModel = vm,
 					onOpenManga = { navController.navigate(Routes.details(it)) },
+					onOpenSearch = { navController.navigate(Routes.SEARCH_HUB) },
 				)
 			}
 			composable(Routes.BOOKMARKS) {
@@ -347,27 +388,98 @@ fun KotatsuApp(
 			androidx.compose.material3.Scaffold(
 				bottomBar = {
 					if (isTopLevel) {
-						NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-							destinations.forEach { dest ->
-								val selected = currentRoute == dest.route
-								NavigationBarItem(
-									selected = selected,
-									onClick = { navigateTop(dest.route) },
-									icon = { Icon(dest.icon, contentDescription = null) },
-									label = {
-										Text(
-											dest.label,
-											fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-										)
-									},
-								)
-							}
-						}
+						FloatingNavBar(
+							destinations = destinations,
+							currentRoute = currentRoute,
+							onSelect = { navigateTop(it) },
+						)
 					}
 				},
 				floatingActionButton = { resumeFab() },
 			) { padding ->
 				Box(Modifier.fillMaxSize().padding(padding)) { navHost() }
+			}
+		}
+	}
+}
+
+/**
+ * Expressive floating pill navigation: detached rounded container, selected
+ * indicator morphs width with the fast spatial spring (0.6 / 800, tokens.md)
+ * while its colour takes the effects spring (1.0 / 1600, no overshoot).
+ */
+@Composable
+private fun FloatingNavBar(
+	destinations: List<TopDestination>,
+	currentRoute: String?,
+	onSelect: (String) -> Unit,
+) {
+	androidx.compose.material3.Surface(
+		color = MaterialTheme.colorScheme.surfaceContainerHigh,
+		shape = RoundedCornerShape(32.dp),
+		shadowElevation = 3.dp,
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(horizontal = 16.dp, vertical = 10.dp),
+	) {
+		Row(
+			modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+			horizontalArrangement = Arrangement.spacedBy(4.dp),
+		) {
+			destinations.forEach { dest ->
+				val selected = currentRoute == dest.route
+				val pillWidth by animateFloatAsState(
+					targetValue = if (selected) 58f else 38f,
+					animationSpec = spring(dampingRatio = 0.6f, stiffness = 800f),
+					label = "navPillWidth",
+				)
+				val pillColor by animateColorAsState(
+					targetValue = if (selected) {
+						MaterialTheme.colorScheme.primaryContainer
+					} else {
+						Color.Transparent
+					},
+					animationSpec = spring(dampingRatio = 1f, stiffness = 1600f),
+					label = "navPillColor",
+				)
+				val iconTint by animateColorAsState(
+					targetValue = if (selected) {
+						MaterialTheme.colorScheme.primary
+					} else {
+						MaterialTheme.colorScheme.onSurfaceVariant
+					},
+					animationSpec = spring(dampingRatio = 1f, stiffness = 1600f),
+					label = "navIconTint",
+				)
+				Column(
+					modifier = Modifier
+						.weight(1f)
+						.clickable { onSelect(dest.route) }
+						.padding(vertical = 2.dp),
+					horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+					verticalArrangement = Arrangement.spacedBy(3.dp),
+				) {
+					Box(
+						modifier = Modifier
+							.size(width = pillWidth.dp, height = 32.dp)
+							.clip(CircleShape)
+							.background(pillColor),
+						contentAlignment = androidx.compose.ui.Alignment.Center,
+					) {
+						Icon(dest.icon, contentDescription = dest.label, tint = iconTint, modifier = Modifier.size(22.dp))
+					}
+					Text(
+						text = dest.label,
+						style = MaterialTheme.typography.labelSmall,
+						fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+						color = if (selected) {
+							MaterialTheme.colorScheme.onSurface
+						} else {
+							MaterialTheme.colorScheme.onSurfaceVariant
+						},
+						maxLines = 1,
+					)
+				}
 			}
 		}
 	}
