@@ -65,14 +65,16 @@ jobs:
             python3 .github/scripts/tap_text.py Close || true
             sleep 2
             adb exec-out screencap -p > shots/02-after-setup.png
-            # Seed real data host-side: pull Room DB, enable DEX source via python sqlite3, push back.
+            # Seed real data host-side: pull Room DB via app-private files/ (run-as cannot write /sdcard),
+            # enable DEX source via python sqlite3, push back through /data/local/tmp.
             adb shell am force-stop io.github.kotatsuredo.kotatsu.debug
             sleep 2
-            adb shell run-as io.github.kotatsuredo.kotatsu.debug cp databases/kotatsu-db /sdcard/kotatsu-db
-            adb shell run-as io.github.kotatsuredo.kotatsu.debug cp databases/kotatsu-db-wal /sdcard/kotatsu-db-wal || true
-            adb pull /sdcard/kotatsu-db ./kotatsu-db
-            adb pull /sdcard/kotatsu-db-wal ./kotatsu-db-wal || true
-            python3 - <<'PYEOF'
+            adb shell run-as io.github.kotatsuredo.kotatsu.debug cp databases/kotatsu-db files/kotatsu-db || true
+            adb shell run-as io.github.kotatsuredo.kotatsu.debug cp databases/kotatsu-db-wal files/kotatsu-db-wal || true
+            adb exec-out run-as io.github.kotatsuredo.kotatsu.debug cat files/kotatsu-db > ./kotatsu-db || true
+            adb exec-out run-as io.github.kotatsuredo.kotatsu.debug cat files/kotatsu-db-wal > ./kotatsu-db-wal || true
+            ls -la kotatsu-db kotatsu-db-wal || true
+            python3 - <<'PYEOF' || true
             import sqlite3
             con = sqlite3.connect('kotatsu-db')
             rows = con.execute("SELECT source, enabled FROM sources").fetchall()
@@ -84,9 +86,9 @@ jobs:
             print('checkpoint:', con.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchall())
             con.close()
             PYEOF
-            adb push ./kotatsu-db /sdcard/kotatsu-db
-            adb shell run-as io.github.kotatsuredo.kotatsu.debug cp /sdcard/kotatsu-db databases/kotatsu-db
-            adb shell run-as io.github.kotatsuredo.kotatsu.debug rm -f databases/kotatsu-db-wal databases/kotatsu-db-shm
+            adb push ./kotatsu-db /data/local/tmp/kotatsu-db || true
+            adb shell run-as io.github.kotatsuredo.kotatsu.debug cp /data/local/tmp/kotatsu-db databases/kotatsu-db || true
+            adb shell run-as io.github.kotatsuredo.kotatsu.debug rm -f databases/kotatsu-db-wal databases/kotatsu-db-shm files/kotatsu-db files/kotatsu-db-wal || true
             adb shell am start -W -n io.github.kotatsuredo.kotatsu.debug/org.koitharu.kotatsu.ui.compose.MainComposeActivity
             sleep 8
             python3 .github/scripts/tap_text.py Discover || true
