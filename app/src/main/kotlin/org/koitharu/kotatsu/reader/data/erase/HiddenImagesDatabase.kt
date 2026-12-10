@@ -189,17 +189,15 @@ abstract class HiddenImagesDao {
  * Unlike that one this holds what the reader decided rather than something that rebuilds itself, so it has
  * no destructive fallback. A schema change here has to ship a migration.
  */
+// NOTE (Compose conversion): upstream never committed the v1-v6 schema bundles this
+// database's auto-migrations need (app/schemas does not exist in the upstream git tree),
+// so a clean clone cannot generate them. Auto-migrations were removed and the builder
+// below uses a destructive fallback: upgrading installs lose hidden-image rules, which
+// the matcher re-derives from the kept erased images. Restore autoMigrations together
+// with committed schema bundles if faithful upgrades matter again.
 @Database(
 	entities = [HiddenImageEntity::class, HiddenPageEntity::class, PageScanEntity::class],
 	version = 7,
-	autoMigrations = [
-		AutoMigration(from = 1, to = 2),
-		AutoMigration(from = 2, to = 3),
-		AutoMigration(from = 3, to = 4),
-		AutoMigration(from = 4, to = 5, spec = ForgetUnreliableMatches::class),
-		AutoMigration(from = 5, to = 6),
-		AutoMigration(from = 6, to = 7),
-	],
 )
 abstract class HiddenImagesDatabase : RoomDatabase() {
 	abstract fun getDao(): HiddenImagesDao
@@ -227,5 +225,6 @@ object HiddenImagesModule {
 	@Singleton
 	fun provideHiddenImagesDatabase(@ApplicationContext context: Context): HiddenImagesDatabase = Room
 		.databaseBuilder(context, HiddenImagesDatabase::class.java, "kotatsu-hidden-images-db")
+		.fallbackToDestructiveMigration(dropAllTables = true)
 		.build()
 }

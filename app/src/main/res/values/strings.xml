@@ -1247,4 +1247,15 @@ Optional — skip it and you appear as anon.</string>
 	<string name="sources_version_downloaded">%1$s, updated since the app was installed</string>
 	<string name="sources_up_to_date">Manga sources are up to date</string>
 	<string name="sources_updated">Manga sources updated</string>
+	<!-- Added for the Jetpack Compose / Material 3 Expressive UI -->
+	<string name="local_manga">Local manga</string>
+	<string name="dynamic_color">Dynamic color</string>
+	<string name="list_view">List view</string>
+	<string name="all_favourites_visible">Show all favorites</string>
+	<string name="manga_sources">Manga sources</string>
+	<string name="random_manga">Random manga</string>
+	<string name="continue_reading">Continue reading</string>
+	<string name="reverse_chapters">Reverse chapters</string>
+	<string name="new_">New</string>
+	<string name="content">Content</string>
 </resources>

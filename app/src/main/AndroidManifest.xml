@@ -51,7 +51,6 @@
 		android:backupAgent="org.koitharu.kotatsu.backups.domain.AppBackupAgent"
 		android:dataExtractionRules="@xml/backup_rules"
 		android:enableOnBackInvokedCallback="@bool/is_predictive_back_enabled"
-		android:extractNativeLibs="true"
 		android:fullBackupContent="@xml/backup_content"
 		android:fullBackupOnly="true"
 		android:hasFragileUserData="true"
@@ -90,13 +89,25 @@
 			android:process=":acra"
 			android:theme="@style/Theme.Kotatsu.CrashDialog" />
 
+		<!-- Compose entry point (Material 3 Expressive). The legacy MainActivity below
+		     stays declared only so AppRouter/widget intents keep resolving; it is no
+		     longer the launcher and is unreachable from the app UI. -->
 		<activity
-			android:name="org.koitharu.kotatsu.main.ui.MainActivity"
-			android:exported="true">
+			android:name="org.koitharu.kotatsu.ui.compose.MainComposeActivity"
+			android:exported="true"
+			android:configChanges="orientation|screenSize|keyboardHidden">
 			<intent-filter>
 				<action android:name="android.intent.action.MAIN" />
 				<category android:name="android.intent.category.LAUNCHER" />
 			</intent-filter>
+			<meta-data
+				android:name="android.app.default_searchable"
+				android:value="org.koitharu.kotatsu.search.ui.multi.MultiSearchActivity" />
+		</activity>
+
+		<activity
+			android:name="org.koitharu.kotatsu.main.ui.MainActivity"
+			android:exported="true">
 			<meta-data
 				android:name="android.app.default_searchable"
 				android:value="org.koitharu.kotatsu.search.ui.multi.MultiSearchActivity" />

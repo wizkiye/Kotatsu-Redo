@@ -1,0 +1,347 @@
+package org.koitharu.kotatsu.ui.compose
+
+import android.content.Context
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.TipsAndUpdates
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koitharu.kotatsu.BuildConfig
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.bookmarks.ui.AllBookmarksViewModel
+import org.koitharu.kotatsu.core.prefs.ListMode
+
+private const val COMPOSE_PREFS = "kotatsu_compose_ui"
+private const val KEY_DYNAMIC_COLOR = "dynamic_color"
+
+fun Context.isComposeDynamicColorEnabled(): Boolean =
+	getSharedPreferences(COMPOSE_PREFS, Context.MODE_PRIVATE).getBoolean(KEY_DYNAMIC_COLOR, true)
+
+fun Context.setComposeDynamicColorEnabled(enabled: Boolean) {
+	getSharedPreferences(COMPOSE_PREFS, Context.MODE_PRIVATE).edit()
+		.putBoolean(KEY_DYNAMIC_COLOR, enabled).apply()
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MoreHubScreen(
+	onNavigate: (String) -> Unit,
+) {
+	val settings = LocalComposeAppSettings.current
+	var tick by remember { mutableIntStateOf(0) }
+	// Reading tick subscribes this composable to toggle changes below.
+	tick.let { }
+	Scaffold(
+		topBar = { TopAppBar(title = { Text(stringResource(R.string.more)) }) },
+	) { padding ->
+		LazyColumn(
+			modifier = Modifier.fillMaxSize().padding(padding),
+			contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+			verticalArrangement = Arrangement.spacedBy(10.dp),
+		) {
+			item {
+				SettingsToggleRow(
+					title = stringResource(R.string.incognito_mode),
+					checked = settings.isIncognitoModeEnabled,
+					onCheckedChange = {
+						settings.isIncognitoModeEnabled = it
+						tick++
+					},
+				)
+			}
+			item {
+				SettingsNavRow(
+					title = stringResource(R.string.updates),
+					icon = { Icon(Icons.Filled.TipsAndUpdates, contentDescription = null) },
+					onClick = { onNavigate(Routes.UPDATES) },
+				)
+			}
+			item {
+				SettingsNavRow(
+					title = stringResource(R.string.local_manga),
+					icon = { Icon(Icons.Filled.Folder, contentDescription = null) },
+					onClick = { onNavigate(Routes.LOCAL) },
+				)
+			}
+			item {
+				SettingsNavRow(
+					title = stringResource(R.string.bookmarks),
+					icon = { Icon(Icons.Filled.Bookmark, contentDescription = null) },
+					onClick = { onNavigate(Routes.BOOKMARKS) },
+				)
+			}
+			item {
+				SettingsNavRow(
+					title = stringResource(R.string.suggestions),
+					icon = { Icon(Icons.Filled.Layers, contentDescription = null) },
+					onClick = { onNavigate(Routes.SUGGESTIONS) },
+				)
+			}
+			item {
+				SettingsNavRow(
+					title = stringResource(R.string.search),
+					icon = { Icon(Icons.Filled.Search, contentDescription = null) },
+					onClick = { onNavigate(Routes.SEARCH_HUB) },
+				)
+			}
+			item {
+				SettingsNavRow(
+					title = stringResource(R.string.settings),
+					icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+					onClick = { onNavigate(Routes.SETTINGS) },
+				)
+			}
+			item {
+				Row(
+					modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+					horizontalArrangement = Arrangement.spacedBy(8.dp),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					Icon(Icons.Filled.VisibilityOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+					Text(
+						"Incognito hides reading history for this session.",
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+				}
+			}
+			item {
+				Text(
+					"${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME} · Compose / Material 3 Expressive",
+					style = MaterialTheme.typography.labelMedium,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+					modifier = Modifier.padding(top = 12.dp),
+				)
+			}
+		}
+	}
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(
+	onBack: () -> Unit,
+	dynamicColor: Boolean,
+	onDynamicColorChange: (Boolean) -> Unit,
+) {
+	val settings = LocalComposeAppSettings.current
+	var tick by remember { mutableIntStateOf(0) }
+	tick.let { }
+	Scaffold(
+		topBar = {
+			TopAppBar(
+				title = { Text(stringResource(R.string.settings)) },
+				navigationIcon = {
+					IconButton(onClick = onBack) {
+						Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(android.R.string.cancel))
+					}
+				},
+			)
+		},
+	) { padding ->
+		LazyColumn(
+			modifier = Modifier.fillMaxSize().padding(padding),
+			contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+			verticalArrangement = Arrangement.spacedBy(10.dp),
+		) {
+			item { SectionTitle(stringResource(R.string.appearance)) }
+			item {
+				SettingsToggleRow(
+					title = stringResource(R.string.dynamic_color),
+					checked = dynamicColor,
+					onCheckedChange = onDynamicColorChange,
+				)
+			}
+			item { SectionTitle(stringResource(R.string.list_view)) }
+			item {
+				Card(
+					shape = RoundedCornerShape(20.dp),
+					colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+					modifier = Modifier.fillMaxWidth(),
+				) {
+					Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+						ListMode.entries.forEach { mode ->
+							FilterChip(
+								selected = settings.listMode == mode,
+								onClick = {
+									settings.listMode = mode
+									tick++
+								},
+								label = { Text(mode.name.lowercase().replaceFirstChar { it.uppercase() }) },
+							)
+						}
+						Text(stringResource(R.string.grid_size), style = MaterialTheme.typography.titleSmall)
+						var size by remember(settings.gridSize) { mutableStateOf(settings.gridSize.toFloat()) }
+						Slider(
+							value = size,
+							onValueChange = { size = it },
+							onValueChangeFinished = {
+								settings.gridSize = size.toInt()
+								tick++
+							},
+							valueRange = 50f..200f,
+						)
+						Text("${size.toInt()}%", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+					}
+				}
+			}
+			item { SectionTitle(stringResource(R.string.content)) }
+			item {
+				SettingsToggleRow(
+					title = stringResource(R.string.disable_nsfw),
+					checked = settings.isNsfwContentDisabled,
+					onCheckedChange = {
+						settings.isNsfwContentDisabled = it
+						tick++
+					},
+				)
+			}
+			item {
+				SettingsToggleRow(
+					title = stringResource(R.string.suggestions),
+					checked = settings.isSuggestionsEnabled,
+					onCheckedChange = {
+						settings.isSuggestionsEnabled = it
+						tick++
+					},
+				)
+			}
+			item {
+				SettingsToggleRow(
+					title = stringResource(R.string.all_favourites_visible),
+					checked = settings.isAllFavouritesVisible,
+					onCheckedChange = {
+						settings.isAllFavouritesVisible = it
+						tick++
+					},
+				)
+			}
+			item {
+				Row(
+					modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+					horizontalArrangement = Arrangement.spacedBy(8.dp),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					Icon(Icons.Filled.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+					Text(
+						stringResource(R.string.settings_apply_restart_required),
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+				}
+			}
+		}
+	}
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BookmarksScreen(
+	onBack: () -> Unit,
+	onOpenManga: (Long) -> Unit,
+	viewModel: AllBookmarksViewModel = hiltViewModel(),
+) {
+	val models by viewModel.content.collectAsStateWithLifecycle()
+	val settings = LocalComposeAppSettings.current
+	Scaffold(
+		topBar = {
+			TopAppBar(
+				title = { Text(stringResource(R.string.bookmarks)) },
+				navigationIcon = {
+					IconButton(onClick = onBack) {
+						Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(android.R.string.cancel))
+					}
+				},
+			)
+		},
+	) { padding ->
+		MangaListContent(
+			models = models,
+			listMode = settings.listMode,
+			modifier = Modifier.padding(padding),
+			onMangaClick = { onOpenManga(it.id) },
+		)
+	}
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+	Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+}
+
+@Composable
+fun SettingsToggleRow(title: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+	Card(
+		shape = RoundedCornerShape(20.dp),
+		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+		modifier = Modifier.fillMaxWidth(),
+	) {
+		Row(
+			modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+			horizontalArrangement = Arrangement.SpaceBetween,
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+			Switch(checked = checked, onCheckedChange = onCheckedChange)
+		}
+	}
+}
+
+@Composable
+fun SettingsNavRow(title: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
+	Card(
+		onClick = onClick,
+		shape = RoundedCornerShape(20.dp),
+		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+		modifier = Modifier.fillMaxWidth(),
+	) {
+		Row(
+			modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+			horizontalArrangement = Arrangement.spacedBy(16.dp),
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			icon()
+			Text(title, style = MaterialTheme.typography.titleSmall)
+		}
+	}
+}
+

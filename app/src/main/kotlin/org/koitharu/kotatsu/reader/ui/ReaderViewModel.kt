@@ -676,6 +676,17 @@ class ReaderViewModel @Inject constructor(
             }
         }
 
+        // Compose navigation passes a plain chapter id (see ui/compose): honour it here,
+        // the parcelable EXTRA_STATE above remains the legacy path.
+        val requestedChapterId: Long? = savedStateHandle["chapter_id"]
+        if (requestedChapterId != null && requestedChapterId != 0L) {
+            return if (manga.findChapterById(requestedChapterId) != null) {
+                ReaderState(chapterId = requestedChapterId, page = 0, scroll = 0)
+            } else {
+                null
+            }
+        }
+
         val requestedBranch: String? = savedStateHandle[ReaderIntent.EXTRA_BRANCH]
         // continue reading
         val history = historyRepository.getOne(manga)
